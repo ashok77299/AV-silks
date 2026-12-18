@@ -1,376 +1,131 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, useRef, useState } from "react";
 import {
-  RecaptchaVerifier,
-  signInWithPhoneNumber
+  GoogleAuthProvider, signInWithPopup, signOut, sendEmailVerification,
+  signInWithEmailAndPassword, createUserWithEmailAndPassword,
+  sendPasswordResetEmail, validatePassword
 } from "firebase/auth";
-
 import { auth } from "../firebase";
 import { BRAND } from "../config/branding";
+import { useLocale } from "../context/LocaleContext";
+import { submitAccount, checkVerification, errorKey } from "../services/accountAccess";
+import { accountText } from "../i18n/accountText";
+import "./AccountAccess.css";
 
-function Login() {
+const sdk = { signInWithEmailAndPassword, createUserWithEmailAndPassword,
+  sendPasswordResetEmail, validatePassword };
+const PhoneLogin = import.meta.env.VITE_USE_FIREBASE_EMULATORS === "true"
+  ? lazy(() => import("./PhoneLogin")) : null;
 
-  const verifierRef = useRef(null);
+export default function Login({ pendingUser }) {
+  const { locale } = useLocale();
+  const t = accountText(locale);
+  const [mode, setMode] = useState("login");
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [sent, setSent] = useState(false);
+  const lock = useRef(false);
 
-  const [phone, setPhone] = useState("");
-  const [otp, setOtp] = useState("");
-  const [confirmationResult, setConfirmationResult] =
-    useState(null);
+  function change(next) {
+    setMode(next);
+    setNotice("");
+  }
 
-  const [loading, setLoading] = useState(false);
-
-  function clearRecaptcha() {
+  async function run(action) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setNotice("");
     try {
-      verifierRef.current?.clear();
-    } catch (error) {
-      console.warn("reCAPTCHA clear warning:", error);
-    }
-
-    verifierRef.current = null;
-
-    if (window.recaptchaVerifier) {
-      try {
-        window.recaptchaVerifier.clear();
-      } catch {
-        // Already cleared.
-      }
-
-      window.recaptchaVerifier = null;
-    }
-
-    const container = document.getElementById(
-      "recaptcha-container"
-    );
-
-    if (container) {
-      container.innerHTML = "";
-    }
-  }
-
-  function createRecaptcha() {
-    clearRecaptcha();
-
-    const verifier = new RecaptchaVerifier(
-      auth,
-      "recaptcha-container",
-      {
-        size: "invisible",
-        callback: () => {
-          console.log("reCAPTCHA verified");
-        },
-        "expired-callback": () => {
-          clearRecaptcha();
-        }
-      }
-    );
-
-    verifierRef.current = verifier;
-    window.recaptchaVerifier = verifier;
-
-    return verifier;
-  }
-
-  useEffect(() => {
-    return () => {
-      clearRecaptcha();
-    };
-  }, []);
-
-  function handlePhoneChange(event) {
-    const digits = event.target.value
-      .replace(/\D/g, "")
-      .slice(0, 10);
-
-    setPhone(digits);
-  }
-
-  async function handleSendOtp(event) {
-    event.preventDefault();
-
-    if (!/^[6-9][0-9]{9}$/.test(phone)) {
-      alert("సరైన 10 అంకెల మొబైల్ నంబర్ నమోదు చేయండి.");
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      const verifier = createRecaptcha();
-
-      const result = await signInWithPhoneNumber(
-        auth,
-        `+91${phone}`,
-        verifier
-      );
-
-      setConfirmationResult(result);
-      setOtp("");
-    } catch (error) {
-      console.error("OTP send failed:", error);
-
-      clearRecaptcha();
-
-      alert(
-        `${error?.code || "unknown-error"}\n\n${
-          error?.message || String(error)
-        }`
-      );
+      setNotice((await action()) || "");
+    } catch (err) {
+      setNotice(errorKey(err));
     } finally {
-      setLoading(false);
+      lock.current = false;
+      setBusy(false);
     }
   }
 
-  async function handleVerifyOtp(event) {
+  function submit(event) {
     event.preventDefault();
-
-    if (!confirmationResult) {
-      alert("ముందుగా Get OTP నొక్కండి.");
-      return;
-    }
-
-    if (!/^[0-9]{6}$/.test(otp)) {
-      alert("సరైన 6 అంకెల OTP నమోదు చేయండి.");
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      await confirmationResult.confirm(otp);
-
-      clearRecaptcha();
-    } catch (error) {
-      console.error("OTP verification failed:", error);
-
-      alert(
-        `${error?.code || "Invalid OTP"}\n\n${
-          error?.message ||
-          "దయచేసి సరైన OTP ఇవ్వండి."
-        }`
-      );
-    } finally {
-      setLoading(false);
-    }
+    const password = event.currentTarget.elements.password?.value ?? "";
+    run(() => submitAccount(mode, email, password, auth, sdk));
   }
 
-  function handleUseDifferentNumber() {
-    setConfirmationResult(null);
-    setOtp("");
-    clearRecaptcha();
+  async function sendLink() {
+    if (auth.currentUser !== pendingUser) return "failed";
+    await sendEmailVerification(pendingUser);
+    setSent(true);
+    return "sent";
   }
 
+  async function refresh() {
+    if (!await checkVerification(auth, pendingUser)) return "pending";
+    window.location.reload();
+  }
+
+  if (PhoneLogin && mode === "phone" && !pendingUser) {
+    return <><button type="button" onClick={() => change("login")}>{t.login}</button><PhoneLogin /></>;
+  }
+
+  const title = pendingUser ? t.verify : t[mode];
   return (
-    <main
-      style={{
-        minHeight: "calc(100dvh - 64px)",
-        padding: "32px 16px",
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "flex-start",
-        background: "#fcf9f2",
-        overflowX: "hidden"
-      }}
-    >
-      <div
-        id="recaptcha-container"
-        style={{
-          position: "fixed",
-          width: "1px",
-          height: "1px",
-          overflow: "hidden",
-          opacity: 0,
-          pointerEvents: "none"
-        }}
-      />
-
-      <section
-        style={{
-          width: "100%",
-          maxWidth: "430px",
-          margin: "24px auto 0",
-          padding: "28px 24px",
-          borderRadius: "16px",
-          background: "#ffffff",
-          boxShadow:
-            "0 10px 30px rgba(74, 28, 28, 0.10)",
-          textAlign: "center"
-        }}
-      >
-        <img
-          src={BRAND.logo}
-          alt={BRAND.name}
-          loading="eager"
-          decoding="async"
-          style={{
-            width: "88px",
-            height: "88px",
-            objectFit: "contain",
-            marginBottom: "14px"
-          }}
-        />
-
-        <h1
-          style={{
-            margin: "0 0 6px",
-            color: "#4a1c1c",
-            fontSize: "28px",
-            lineHeight: 1.2
-          }}
-        >
-          Welcome to {BRAND.name}
-        </h1>
-
-        <p
-          style={{
-            margin: "0 0 24px",
-            color: "#777"
-          }}
-        >
-          Sign in to continue
-        </p>
-
-        {!confirmationResult ? (
-          <form
-            onSubmit={handleSendOtp}
-            style={{
-              display: "grid",
-              gap: "16px"
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                width: "100%",
-                minHeight: "52px",
-                border: "1px solid #d8d8d8",
-                borderRadius: "10px",
-                overflow: "hidden"
-              }}
-            >
-              <span
-                style={{
-                  padding: "14px 16px",
-                  display: "grid",
-                  placeItems: "center",
-                  background: "#f7f7f7",
-                  borderRight: "1px solid #d8d8d8",
-                  fontWeight: 700
-                }}
-              >
-                +91
-              </span>
-
-              <input
-                type="tel"
-                inputMode="numeric"
-                autoComplete="tel"
-                placeholder="Enter Mobile Number"
-                value={phone}
-                onChange={handlePhoneChange}
-                maxLength={10}
-                required
-                style={{
-                  width: "100%",
-                  minWidth: 0,
-                  padding: "14px",
-                  border: "none",
-                  outline: "none",
-                  fontSize: "16px"
-                }}
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              style={{
-                minHeight: "52px",
-                border: "none",
-                borderRadius: "10px",
-                background: "#ff9900",
-                color: "white",
-                fontSize: "17px",
-                fontWeight: 800,
-                opacity: loading ? 0.7 : 1
-              }}
-            >
-              {loading
-                ? "Sending OTP..."
-                : "Get OTP"}
+    <main className="av-access">
+      <section aria-labelledby="access-title">
+        <img src={BRAND.logo} alt={BRAND.name} width="76" height="76" />
+        <h1 id="access-title">{title}</h1>
+        {pendingUser ? (
+          <>
+            <p>{t.instructions}</p>
+            <strong dir="auto">{pendingUser.email}</strong>
+            <button className="primary" disabled={busy} onClick={() => run(sendLink)}>
+              {sent ? t.resend : t.send}
             </button>
-          </form>
+            <button disabled={busy} onClick={() => run(refresh)}>{t.check}</button>
+            <button className="link" disabled={busy}
+              onClick={() => run(() => signOut(auth))}>{t.logout}</button>
+          </>
         ) : (
-          <form
-            onSubmit={handleVerifyOtp}
-            style={{
-              display: "grid",
-              gap: "16px"
-            }}
-          >
-            <input
-              type="tel"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              placeholder="Enter 6-digit OTP"
-              value={otp}
-              onChange={(event) =>
-                setOtp(
-                  event.target.value
-                    .replace(/\D/g, "")
-                    .slice(0, 6)
-                )
-              }
-              maxLength={6}
-              required
-              style={{
-                width: "100%",
-                minHeight: "52px",
-                padding: "14px",
-                border: "1px solid #d8d8d8",
-                borderRadius: "10px",
-                outline: "none",
-                textAlign: "center",
-                fontSize: "20px",
-                letterSpacing: "5px"
-              }}
-            />
-
-            <button
-              type="submit"
-              disabled={loading}
-              style={{
-                minHeight: "52px",
-                border: "none",
-                borderRadius: "10px",
-                background: "#4a1c1c",
-                color: "white",
-                fontSize: "17px",
-                fontWeight: 800,
-                opacity: loading ? 0.7 : 1
-              }}
-            >
-              {loading
-                ? "Verifying..."
-                : "Verify & Login"}
+          <>
+            {mode !== "reset" && <>
+              <button type="button" disabled={busy} onClick={() => run(async () => {
+                await signInWithPopup(auth, new GoogleAuthProvider());
+              })}>{t.google}</button>
+              <span className="divider">{t.or}</span>
+            </>}
+            <form key={mode} onSubmit={submit}>
+              <label>{t.email}
+                <input type="email" name="email" autoComplete="email" required
+                  autoCapitalize="none" spellCheck={false} value={email}
+                  onChange={e => setEmail(e.target.value)} disabled={busy} />
+              </label>
+              {mode !== "reset" && (
+                <label>{t.password}
+                  <input type="password" name="password" required disabled={busy}
+                    autoComplete={mode === "login" ? "current-password" : "new-password"}
+                    minLength={mode === "register" ? 15 : undefined}
+                    maxLength={mode === "register" ? 4096 : undefined}
+                    aria-describedby={mode === "register" ? "access-hint" : undefined} />
+                  {mode === "register" && <small id="access-hint">{t.policy}</small>}
+                </label>
+              )}
+              <button type="submit" className="primary" disabled={busy}>
+                {mode === "reset" ? t.sendReset : title}
+              </button>
+            </form>
+            {mode === "login" && <button className="link" disabled={busy}
+              onClick={() => change("reset")}>{t.forgot}</button>}
+            <button className="link" disabled={busy}
+              onClick={() => change(mode === "login" ? "register" : "login")}>
+              {mode === "login" ? t.register : t.login}
             </button>
-
-            <button
-              type="button"
-              onClick={handleUseDifferentNumber}
-              disabled={loading}
-              style={{
-                border: "none",
-                background: "transparent",
-                color: "#7b2928",
-                fontWeight: 700
-              }}
-            >
-              Use different mobile number
-            </button>
-          </form>
+            {import.meta.env.VITE_USE_FIREBASE_EMULATORS === "true" && <button disabled={busy} onClick={() => change("phone")}>
+              Phone OTP (emulator)
+            </button>}
+          </>
         )}
+        <div role="status" aria-live="polite">{busy ? t.wait : t[notice]}</div>
       </section>
     </main>
   );
 }
-
-export default Login;

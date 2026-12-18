@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
+import { needsVerification } from "./services/accountAccess";
 import { auth } from "./firebase";
 import Navbar from "./components/Navbar";
 const Home = lazy(() => import("./pages/Home"));
@@ -43,6 +44,7 @@ function RequireAdmin({ user, trustedSession, children }) {
 function App() {
   const [user, setUser] = useState(null);
   const [trustedSession, setTrustedSession] = useState(null);
+  const [pendingEmail, setPendingEmail] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
 
   useEffect(() => {
@@ -54,10 +56,12 @@ function App() {
       }
 
       setAuthLoading(true);
-      setUser(currentUser);
+      const pending = needsVerification(currentUser);
+      setPendingEmail(pending ? currentUser : null);
+      setUser(pending ? null : currentUser);
       setTrustedSession(null);
 
-      if (!currentUser) {
+      if (!currentUser || pending) {
         setAuthLoading(false);
         return;
       }
@@ -134,7 +138,7 @@ function App() {
               <Route path="/cart" element={<Cart />} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/provenance/:publicId" element={<PublicProvenance />} />
-              <Route path="/login" element={user ? <Navigate to={isAdministrativeRole(trustedSession?.role) ? "/admin" : "/"} replace /> : <Login />} />
+              <Route path="/login" element={user ? <Navigate to={isAdministrativeRole(trustedSession?.role) ? "/admin" : "/"} replace /> : <Login key={pendingEmail?.uid || "guest"} pendingUser={pendingEmail} />} />
               <Route path="/checkout" element={<RequireAuth user={user}><Checkout /></RequireAuth>} />
               <Route path="/orders" element={<RequireAuth user={user}><MyOrders /></RequireAuth>} />
               <Route path="/orders/:id" element={<RequireAuth user={user}><OrderDetails /></RequireAuth>} />

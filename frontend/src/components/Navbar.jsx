@@ -200,6 +200,7 @@ function Navbar({ user, trustedSession }) {
           <div>
             <strong>
               {user?.displayName ||
+                user?.email ||
                 user?.phoneNumber ||
                  t("account.welcome", { brand: BRAND.name }) }
             </strong>

@@ -17,8 +17,7 @@ function Profile({ user }) {
     `${BRAND.name} Customer`;
 
   const phoneNumber =
-    user?.phoneNumber ||
-    "Phone number not available";
+    user?.phoneNumber;
 
   const email =
     user?.email ||
@@ -135,11 +134,13 @@ function Profile({ user }) {
               gap: "14px"
             }}
           >
-            <ProfileRow
-              icon={<FaPhone />}
-              label="Phone Number"
-              value={phoneNumber}
-            />
+            {phoneNumber && (
+              <ProfileRow
+                icon={<FaPhone />}
+                label="Phone Number"
+                value={phoneNumber}
+              />
+            )}
 
             <ProfileRow
               icon={<FaEnvelope />}
