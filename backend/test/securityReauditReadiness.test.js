@@ -38,7 +38,7 @@ console.log(
 );
 
 test(
-  'locks the post-MVP pre-handover security re-audit readiness gate',
+  'locks the post-MVP pre-release security re-audit readiness gate',
   () => {
     assert.equal(
       fs.existsSync(scriptPath),
@@ -68,7 +68,7 @@ test(
       '#!/usr/bin/env bash',
       'set +e',
       'EXPECTED_BRANCH="release/mvp-production-readiness"',
-      'SECURITY_REAUDIT_SCOPE=POST_MVP_PRE_HANDOVER',
+      'SECURITY_REAUDIT_SCOPE=POST_MVP_PRE_RELEASE',
       '--check',
       'SECURITY_REAUDIT_CORS_GATE=PASS',
       'SECURITY_REAUDIT_RATE_LIMIT_GATE=PASS',
@@ -97,7 +97,7 @@ test(
     const requiredChecklistMarkers = [
       '# AV Silks Security Re-Audit Checklist',
       'Post-MVP',
-      'Before government handover',
+      'Before production release',
       'CORS allowlist',
       'Rate limiting',
       'Helmet and security headers',

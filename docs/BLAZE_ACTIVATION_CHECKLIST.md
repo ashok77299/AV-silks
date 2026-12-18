@@ -252,7 +252,7 @@ Required evidence:
 - Production Firebase project identity confirmed.
 - Production billing safeguards confirmed.
 - Approved payment mode confirmed.
-- Required operator/handover documentation ready enough for release.
+- Required operator and recovery documentation ready enough for release.
 
 **Never deploy production automatically.**
 
@@ -311,7 +311,7 @@ Final closure includes:
 - Webhook verification PASS.
 - Monitoring verification PASS.
 - Rollback verification PASS.
-- Government handover pack synchronized.
+- Owner operations guide and rollback instructions match the release.
 - `CHANGELOG.md` finalized.
 - Roadmap synchronized.
 - Reviewed release commit.

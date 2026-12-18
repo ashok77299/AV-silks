@@ -1,4 +1,4 @@
-# AV Silks Production & Handover Readiness Architecture
+# AV Silks Production Readiness Architecture
 
 ## Stable Engineering Baseline
 
@@ -7,7 +7,7 @@ The locked MVP engineering baseline is:
 - Branch: `main`
 - Commit: `26c6ef059c22dbac0285c05a240bb5e55fd6f480`
 - MVP implementation, regression testing, dependency audit, security closure, PR merge, and post-merge verification: verified.
-- Production and government handover readiness is a separate phase and must earn its own evidence-based completion status.
+- Production readiness requires separate verification and recorded owner approval.
 - The stable `main` baseline must not be modified directly during production-readiness work.
 
 This architecture is designed so that Blaze approval can arrive at any time without forcing an unsafe interruption, branch rewrite, or production deployment.
@@ -38,7 +38,7 @@ Purpose:
 - Firestore rules deployment.
 - Public QR provenance demonstration.
 - Spark-safe admin QR workflow.
-- Government demonstration while the backend production billing gate remains unavailable.
+- Product demonstration while the backend production billing gate remains unavailable.
 
 Security boundary:
 
@@ -75,7 +75,7 @@ Purpose:
 - Same-origin `/api/**` routing from Firebase Hosting.
 - Production Firestore rules and Hosting.
 - Approved payment configuration.
-- Monitoring, rollback, and government/public handover.
+- Monitoring, rollback, and owner operations.
 
 Blaze Production is never activated merely because Blaze billing becomes available.
 
@@ -97,7 +97,7 @@ The following work may continue while Blaze approval is pending:
 12. Dependency vulnerability audits.
 13. Secret scans.
 14. CORS, Helmet, rate-limit, logging, and error-hygiene reviews.
-15. Government handover documentation.
+15. Owner operations documentation.
 16. QR demo and operator-guide preparation.
 17. Release and rollback procedure drafting.
 
@@ -173,7 +173,7 @@ Rules:
 - Firebase service-account JSON and private keys remain excluded.
 - Staging and production credentials should be separated.
 - Razorpay live credentials must not be used during staging verification.
-- Secret rotation and least privilege remain mandatory before final handover.
+- Secret rotation and least privilege remain mandatory before final release.
 
 ## Staging-First Deployment
 
@@ -285,17 +285,17 @@ Rollback preparation must identify:
 
 A production release is not considered closed until rollback capability has been demonstrated or verified according to the release plan.
 
-## Government Handover
+## Owner Operations
 
-Government/public handover preparation can continue before Blaze approval.
+Ashok Kumar can prepare the release records before Blaze approval.
 
-Required handover assets include:
+Keep these items with the release records.
 
 - Real saree demo with printed QR provenance tag.
 - Public provenance verification demonstration.
 - 60–90 second Telugu explanation.
 - 60–90 second English explanation.
-- One-page government briefing.
+- One-page product brief.
 - Simple artisan traceability explanation.
 - Non-technical operating guide.
 - White-label and branding-change guide.
@@ -332,9 +332,9 @@ After approved production deployment:
 16. Create a stable version tag.
 17. Push the stable tag.
 18. Independently verify the remote tag and commit.
-19. Preserve the government handover package against that release baseline.
+19. Preserve the owner operations guide against that release baseline.
 
-Only this closure may establish the official production/handover stable release.
+Only this closure may establish the official stable production release.
 
 ---
 
@@ -342,7 +342,7 @@ Only this closure may establish the official production/handover stable release.
 
 The permanent transition model is:
 
-`Local Emulator → Spark Demo → Blaze Staging → Security Re-Audit → Explicit Production Approval → Blaze Production → Rollback Verification → Government Handover → Stable Release`
+`Local Emulator → Spark Demo → Blaze Staging → Security Re-Audit → Explicit Production Approval → Blaze Production → Rollback Verification → Owner Review → Stable Release`
 
 Spark remains the safe fallback path until Blaze Staging is explicitly activated.
 

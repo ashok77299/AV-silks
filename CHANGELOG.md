@@ -4,6 +4,12 @@ All notable changes to this project will be documented here.
 
 ## Unreleased
 
+### Independent operations
+
+- Recorded Ashok Kumar’s authority over AV Silks releases and branding.
+- Updated the QR demo, product brief, operations guide and security checks.
+- Renamed the preflight scope to `POST_MVP_PRE_RELEASE`. Update any external checks that read the scope value.
+
 <!-- QR_PROVENANCE_FOUNDATION_20260814 -->
 
 ### QR Provenance Foundation
@@ -214,7 +220,7 @@ All notable changes to this project will be documented here.
 - Recorded the permanent Development Agreement and mandatory workflow.
 - Classified AV Silks as an internal working code name until formal brand approval.
 - Added future Brand Settings and Brand Approval gates.
-- Added Enterprise White-Label, Multi-Brand, and Secure Application Handover requirements.
+- Added Enterprise White-Label, Multi-Brand, and secure deployment requirements.
 - Added future Payments, UI/UX Polishing, Localization, Vendor Commerce, and Live Deployment phases.
 
 #### Verified

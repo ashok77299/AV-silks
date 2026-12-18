@@ -1,4 +1,4 @@
-# AV Silks Government One-Page Briefing
+# AV Silks Product Brief
 
 ## Problem
 
@@ -11,7 +11,7 @@ for their contribution to the final product.
 
 ## Proposed solution
 
-AV Silks proposes a Government Handloom White-Label + QR Provenance MVP
+AV Silks proposes a Handloom White-Label + QR Provenance MVP
 that can connect a physical handloom product with an approved digital
 public provenance record.
 
@@ -34,27 +34,15 @@ administrative or credential information.
 
 ## White-label
 
-The platform is intended to support White-label adaptation so a government
-department, institution, cooperative, or approved program can use its own
-branding and operating identity through a controlled branding foundation.
+A cooperative or business can request its own branding. Each approved
+deployment requires separate credentials, data and access controls.
 
-## Government ownership / handover
+## Independent ownership
 
-A formal Government ownership / handover process should define:
-
-- approved source-code release;
-- hosting and billing responsibility;
-- domain responsibility;
-- data and operational responsibility;
-- payment-account ownership where applicable;
-- production credentials;
-- support/maintenance responsibility;
-- deployment and rollback procedures;
-- operator training;
-- security and audit evidence.
-
-Source-code transfer alone should not be treated as automatic transfer of
-every operational or legal responsibility.
+Ashok Kumar owns AV Silks and approves releases, branding and access.
+The owner keeps a record of hosting, billing, domain management, data
+access, payment accounts, support contacts and rollback instructions.
+Store credentials separately from the release documents.
 
 ## Security
 
@@ -69,25 +57,24 @@ The MVP readiness program includes:
 - staging isolation;
 - deployment guards;
 - rollback readiness;
-- pre-handover security re-audit readiness.
+- pre-release security re-audit readiness.
 
 Live Blaze staging security validation and final production approval
 remain separate mandatory gates.
 
 ## Expected benefits
 
-Potential Expected benefits include:
+The project aims to provide
 
 - improved buyer transparency;
 - stronger product-to-provenance linkage;
 - greater visibility for handloom workers and artisans;
 - reusable digital records;
 - easier public QR verification;
-- a reusable institutional White-label foundation;
-- clearer security, deployment, and handover governance.
+- reusable branding for approved deployments;
+- clear responsibility for releases and recovery.
 
-These are intended benefits, not guaranteed economic or government
-program outcomes.
+The team needs feedback from buyers and artisans to assess these outcomes.
 
 ## Demo
 
@@ -99,13 +86,10 @@ Demo format:
 4. Open the public provenance verification page.
 5. Explain the product/artisan/origin information visible to the public.
 6. Explain that protected administrative functions require authorization.
-7. Explain the White-label and handover model.
-8. State clearly that production/government acceptance remains a separate
-   approval process.
+7. Explain how the owner controls branding and protects each business’s data.
+8. Distinguish the demo from an approved production release.
 
 ## Readiness boundary
 
-This briefing supports demonstration and evaluation.
-
-It does not represent government endorsement, procurement approval,
-production authorization, or legal transfer.
+The demo shows how to view a published record. A QR scan alone cannot
+prove that a physical product is authentic.

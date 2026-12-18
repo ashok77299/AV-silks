@@ -1,14 +1,10 @@
-# AV Silks Government Handover Readiness
+# AV Silks Owner Operations Guide
 
 ## Purpose
 
-This document prepares the AV Silks
-Government Handloom White-Label + QR Provenance MVP
-for a future government demonstration, review, technical handover,
-and non-technical operational handover.
-
-This document records readiness only. It does not claim that a government
-department has approved, adopted, deployed, or accepted the platform.
+Ashok Kumar owns and directs AV Silks. This guide covers the
+Handloom White-Label + QR Provenance MVP, including daily operations,
+backup, recovery and release decisions.
 
 Production approval remains separate.
 
@@ -24,7 +20,7 @@ Core MVP goals include:
 - artisan/contributor traceability;
 - protected administration and trusted backend authorization;
 - payment integration architecture;
-- white-label readiness for government or institutional branding;
+- white-label readiness for owner-approved branding;
 - staging, security, rollback, and production-readiness controls.
 
 ## 2. Non-technical operating guide
@@ -54,10 +50,9 @@ Never place passwords, API secrets, payment secrets, private keys, or
 Firebase Admin credentials into public documents, QR codes, screenshots,
 or support messages.
 
-## 3. Brand change and handover guide
+## 3. Brand change and access guide
 
-The long-term white-label direction is to centralize changeable branding
-instead of requiring a government operator to edit many source files.
+Use a central configuration to apply approved branding changes.
 
 Branding scope can include:
 
@@ -77,12 +72,12 @@ or centralized configuration path. Branding changes must not expose or
 modify payment credentials, Firebase Admin credentials, authentication
 rules, RBAC permissions, or security secrets.
 
-## 4. Government handover checklist
+## 4. Owner release checklist
 
-Before any formal handover, verify all applicable items:
+Before a release, verify all applicable items.
 
 - defined MVP scope is documented;
-- source code handover package is prepared;
+- the source backup has been restored and checked;
 - Git history and stable release reference are recorded;
 - installation/deployment instructions are current;
 - environment separation is documented;
@@ -98,11 +93,11 @@ Before any formal handover, verify all applicable items:
 - non-technical operating instructions are supplied;
 - brand change instructions are supplied;
 - known limitations and deferred items are listed;
-- government/demo contact and responsibility boundaries are recorded.
+- support contact and responsibility boundaries are recorded.
 
-## 5. Source code handover
+## 5. Source code backup and recovery
 
-Source code handover should include, as applicable:
+Keep a recoverable release archive with the following items where applicable.
 
 - the approved Git repository/release;
 - exact stable commit or release tag;
@@ -115,7 +110,7 @@ Source code handover should include, as applicable:
 - security documentation;
 - deployment guide;
 - rollback guide;
-- government operating guide;
+- owner operations guide;
 - release notes and known limitations.
 
 Do not include:
@@ -142,7 +137,7 @@ technical deployment success.
 
 ## 7. Rollback readiness
 
-Rollback readiness is required before final handover.
+Rollback readiness is required before final release.
 
 Hosting and Backend Functions are currently treated as separate recovery
 lanes unless a future reviewed architecture deliberately introduces and
@@ -154,13 +149,13 @@ and application verification are required.
 
 ## 8. Security re-audit
 
-The pre-handover security process must include the locked security
+The pre-release security process must include the locked security
 re-audit checklist.
 
 The local source/config preflight does not replace live Blaze staging
 validation.
 
-Before government handover, verify at minimum:
+Before production release, verify at minimum:
 
 - security headers;
 - same-origin/CORS boundary;
@@ -177,39 +172,13 @@ Before government handover, verify at minimum:
 
 ## 9. AI-assisted development disclosure
 
-AI-assisted development disclosure is part of the handover record.
+Ashok Kumar uses ChatGPT as an engineering assistant. ChatGPT is the only AI assistant approved for development. Ashok Kumar reviews the changes and records test results, security checks, deployment decisions and rollback evidence.
 
-Recommended disclosure:
+## 10. Responsibility and access
 
-“AV Silks was developed using ChatGPT as an engineering assistant.
-I was responsible for the requirements, engineering decisions,
-integration, testing, debugging, security verification, Git workflow,
-and deployment.”
+Ashok Kumar owns AV Silks and makes the final release decision. Record who manages hosting, billing, domain renewals, customer data, merchant accounts, support and production access. Keep credentials in a separate protected location.
 
-ChatGPT as an engineering assistant does not replace human ownership,
-review, testing, security validation, operational approval, or government
-acceptance.
-
-The handover package should distinguish AI assistance from verified
-engineering evidence such as tests, Git commits, deployment records,
-security reviews, and live validation.
-
-## 10. Roles and responsibility boundary
-
-Government/institutional ownership after a formal transfer must be
-defined separately in the legal, administrative, hosting, billing,
-domain, data-controller, and operational arrangements.
-
-Technical source-code possession alone does not automatically transfer:
-
-- cloud billing responsibility;
-- payment merchant ownership;
-- domain ownership;
-- legal data-controller responsibility;
-- support obligations;
-- production credentials.
-
-These items require explicit handover decisions.
+White-label deployments require isolated data, accounts and credentials. Each release needs its own owner approval.
 
 ## 11. Current readiness boundary
 
@@ -223,6 +192,6 @@ It does not itself mark the following as complete:
 - production approval;
 - production deployment;
 - live rollback drill;
-- final government acceptance.
+- final owner sign-off.
 
 Those remain separate verified gates.

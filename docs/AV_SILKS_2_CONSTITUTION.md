@@ -6,6 +6,8 @@ This Constitution is permanent and governs the AV Silks 2 project.
 
 “AV Silks” is currently an internal working code name only. It does not represent the final approved public business name, application name, logo, tagline, colors, domain, or complete brand identity.
 
+Ashok Kumar is the founder and owner of AV Silks. He makes the final decisions on project scope, branding, releases, billing and access. Record each release decision with the commit, environment and verification evidence.
+
 ## 2. Mission
 
 Build AV Silks 2 as a secure, scalable, production-ready, enterprise commerce platform.
@@ -113,9 +115,9 @@ Backend-verified tenant or domain mapping is mandatory. The frontend must never 
 
 Multi-tenant deployments must strictly isolate users, products, orders, inventory, payments, files, analytics, settings, API keys, domains, and logs.
 
-## 9. Secure Application Handover
+## 9. Secure White-Label Deployment
 
-Giving or licensing the application to another approved person or business requires:
+Ashok Kumar retains control of AV Silks. Each approved white-label deployment requires the following checks before launch.
 
 - Rebranding checklist
 - Separate infrastructure and credentials
@@ -127,7 +129,7 @@ Giving or licensing the application to another approved person or business requi
 - Technical documentation
 - Deployment documentation
 - Acceptance testing
-- Formal handover confirmation
+- Recorded owner approval for the specific release and environment
 
 ## 10. Payment Gateway Requirement
 
@@ -185,7 +187,7 @@ No deployment is considered stable until all release gates pass.
 
 ## 13. AI Ethics Statement
 
-“AV Silks 2 was developed using ChatGPT as an engineering assistant. I was responsible for the requirements, engineering decisions, integration, testing, debugging, security verification, Git workflow, and deployment.”
+ChatGPT is the only AI assistant approved for AV Silks development. Ashok Kumar reviews proposed changes, verifies results and decides whether to integrate or release them. Keep credentials and private customer data out of prompts.
 
 <!-- PLATFORM_SCOPE_GOVERNANCE_ADDENDUM_20260730 -->
 

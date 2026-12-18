@@ -23,46 +23,46 @@ const readinessPath =
   path.join(
     repoRoot,
     'docs',
-    'GOVERNMENT_HANDOVER_READINESS.md'
+    'OWNER_OPERATIONS.md'
   );
 
 const demoPath =
   path.join(
     repoRoot,
     'docs',
-    'GOVERNMENT_DEMO_SCRIPT.md'
+    'QR_DEMO_SCRIPT.md'
   );
 
 const briefingPath =
   path.join(
     repoRoot,
     'docs',
-    'GOVERNMENT_BRIEFING_ONE_PAGER.md'
+    'PRODUCT_BRIEF.md'
   );
 
 console.log(
-  'GOVERNMENT_HANDOVER_RED_TEST_SETUP=PASS'
+  'OWNER_OPERATIONS_RED_TEST_SETUP=PASS'
 );
 
 test(
-  'locks the government handover and QR demo readiness pack',
+  'locks the owner operations and QR demo readiness pack',
   () => {
     assert.equal(
       fs.existsSync(readinessPath),
       true,
-      'government handover readiness document must exist'
+      'owner operations guide must exist'
     );
 
     assert.equal(
       fs.existsSync(demoPath),
       true,
-      'government demo script must exist'
+      'product demo script must exist'
     );
 
     assert.equal(
       fs.existsSync(briefingPath),
       true,
-      'government one-page briefing must exist'
+      'product briefing must exist'
     );
 
     const readiness =
@@ -83,14 +83,22 @@ test(
         'utf8'
       );
 
+    const policy = fs.readFileSync(
+      path.join(repoRoot, 'docs', 'AV_SILKS_2_CONSTITUTION.md'), 'utf8'
+    );
+    assert.ok(policy.includes('Ashok Kumar is the founder and owner of AV Silks'));
+    assert.ok(policy.includes('ChatGPT is the only AI assistant approved'));
+
     const readinessMarkers = [
-      '# AV Silks Government Handover Readiness',
-      'Government Handloom White-Label + QR Provenance MVP',
+      'Ashok Kumar owns AV Silks',
+      'White-label deployments require isolated data, accounts and credentials',
+      '# AV Silks Owner Operations Guide',
+      'Handloom White-Label + QR Provenance MVP',
       'Non-technical operating guide',
-      'Brand change and handover guide',
+      'Brand change and access guide',
       'Owner-only branding',
-      'Government handover checklist',
-      'Source code handover',
+      'Owner release checklist',
+      'Source code backup and recovery',
       'Deployment guide',
       'Rollback readiness',
       'Security re-audit',
@@ -103,12 +111,12 @@ test(
       assert.equal(
         readiness.includes(marker),
         true,
-        `missing handover readiness marker: ${marker}`
+        `missing owner operations marker: ${marker}`
       );
     }
 
     const demoMarkers = [
-      '# AV Silks Government QR Demo Script',
+      '# AV Silks QR Demo Script',
       '60–90 seconds',
       'Telugu',
       'English',
@@ -126,19 +134,19 @@ test(
       assert.equal(
         demo.includes(marker),
         true,
-        `missing government demo marker: ${marker}`
+        `missing product demo marker: ${marker}`
       );
     }
 
     const briefingMarkers = [
-      '# AV Silks Government One-Page Briefing',
+      '# AV Silks Product Brief',
       'Problem',
       'Proposed solution',
       'Handloom worker',
       'QR provenance',
       'Artisan',
       'White-label',
-      'Government ownership / handover',
+      'Independent ownership',
       'Security',
       'Expected benefits',
       'Demo',
@@ -148,7 +156,7 @@ test(
       assert.equal(
         briefing.includes(marker),
         true,
-        `missing government briefing marker: ${marker}`
+        `missing product brief marker: ${marker}`
       );
     }
   }

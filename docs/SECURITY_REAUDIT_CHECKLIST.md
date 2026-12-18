@@ -2,7 +2,7 @@
 
 ## Scope
 
-This is the Post-MVP security re-audit checklist required Before government handover.
+Before production release, complete this Post-MVP security re-audit checklist.
 
 The local preflight verifies source/config readiness. It does not replace
 Live Blaze staging validation, penetration testing, current dependency
@@ -30,7 +30,7 @@ Production approval remains separate.
 
 - Confirm Helmet middleware remains enabled.
 - Confirm Express `X-Powered-By` remains disabled.
-- Inspect live Blaze staging response headers before handover.
+- Inspect live Blaze staging response headers before release.
 - Re-check CSP/HSTS/clickjacking/XSS-related behavior where applicable.
 
 ## 4. Trusted role consistency
@@ -58,7 +58,7 @@ Production approval remains separate.
 
 - Preserve committed lockfiles.
 - Run the current production dependency vulnerability audit immediately
-  before handover.
+  before release.
 - Review direct and transitive high/critical findings.
 - Do not perform blind major-version upgrades during the security gate.
 - Re-run regression tests after any remediation.
@@ -123,6 +123,6 @@ Production approval remains separate.
 Security preflight PASS, staging deploy approval, staging security PASS,
 or rollback readiness never authorizes a production deployment.
 
-Government handover may proceed only after the defined staging security
+Release closure may proceed only after the defined staging security
 re-audit, explicit production decision, rollback verification, and final
-handover documentation gates are satisfied.
+release documentation gates are satisfied.

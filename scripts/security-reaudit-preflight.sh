@@ -16,7 +16,7 @@ PACKAGE_LOCK="backend/package-lock.json"
 
 fail() {
   echo "$1"
-  echo "SECURITY_REAUDIT_SCOPE=POST_MVP_PRE_HANDOVER"
+  echo "SECURITY_REAUDIT_SCOPE=POST_MVP_PRE_RELEASE"
   echo "SECURITY_REAUDIT_LIVE_STAGING_STATUS=DEFERRED_UNTIL_DEPLOYED_BLAZE_STAGING"
   echo "SECURITY_REAUDIT_PRODUCTION_MUTATION_STATUS=NOT_ATTEMPTED"
   echo "SECURITY_REAUDIT_CLOUD_MUTATION_STATUS=NOT_ATTEMPTED"
@@ -260,7 +260,7 @@ print("SECURITY_REAUDIT_ERROR_LOGGING_GATE=PASS")
 # -------------------------------------------------
 # Dependency manifest/lock integrity
 # This is readiness integrity, not a substitute for
-# the final current-advisory audit before handover.
+# the final current-advisory audit before release.
 # -------------------------------------------------
 
 deps = package.get("dependencies", {})
@@ -406,7 +406,7 @@ if [ "$?" -ne 0 ]; then
   fail "SECURITY_REAUDIT_RBAC_RUNTIME_GATE=FAIL"
 fi
 
-echo "SECURITY_REAUDIT_SCOPE=POST_MVP_PRE_HANDOVER"
+echo "SECURITY_REAUDIT_SCOPE=POST_MVP_PRE_RELEASE"
 echo "SECURITY_REAUDIT_LIVE_STAGING_STATUS=DEFERRED_UNTIL_DEPLOYED_BLAZE_STAGING"
 echo "SECURITY_REAUDIT_PRODUCTION_MUTATION_STATUS=NOT_ATTEMPTED"
 echo "SECURITY_REAUDIT_CLOUD_MUTATION_STATUS=NOT_ATTEMPTED"

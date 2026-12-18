@@ -118,7 +118,7 @@ Requirements:
 - Environment and secret isolation
 - Audit history
 - Historical brand snapshots
-- Secure application handover workflow
+- Owner-approved release, backup and recovery workflow
 
 ### Release & Live Deployment Phase
 

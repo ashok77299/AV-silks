@@ -104,7 +104,7 @@ test(
       );
 
     const requiredArchitectureMarkers = [
-      '# AV Silks Production & Handover Readiness Architecture',
+      '# AV Silks Production Readiness Architecture',
       '## Stable Engineering Baseline',
       '26c6ef059c22dbac0285c05a240bb5e55fd6f480',
       '## Operating Modes',
@@ -128,7 +128,7 @@ test(
       '## Security Re-Audit',
       '## Production Approval Gate',
       '## Rollback',
-      '## Government Handover',
+      '## Owner Operations',
       '## Stable Release Closure',
     ];
 
