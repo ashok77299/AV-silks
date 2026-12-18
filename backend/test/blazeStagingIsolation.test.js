@@ -33,7 +33,7 @@ const firebasercPath =
   );
 
 const PRODUCTION_PROJECT_ID =
-  'avsilks-5e81a';
+  'avsilks-india-2026';
 
 const STAGING_PROJECT_ID =
   'avsilks-staging-20260820-01';
@@ -91,7 +91,7 @@ test(
 
     assert.doesNotMatch(
       guard,
-      /PROJECT_ID=["']avsilks-5e81a["']/,
+      /PROJECT_ID=["'](?:avsilks-5e81a|avsilks-india-2026)["']/,
       'Blaze preflight must not target production project'
     );
 

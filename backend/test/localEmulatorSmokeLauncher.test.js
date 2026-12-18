@@ -148,7 +148,7 @@ test(
     }
 
     const forbidden = [
-      /avsilks-5e81a/i,
+      /(?:avsilks-5e81a|avsilks-india-2026)/i,
       /firebase\s+deploy/i,
       /firebase\s+use\b/i,
       /functions:secrets:(?:access|set)/i,
@@ -221,7 +221,7 @@ test(
 
     assert.doesNotMatch(
       smoke,
-      /avsilks-5e81a/i,
+      /(?:avsilks-5e81a|avsilks-india-2026)/i,
       'smoke probe must never reference the real Firebase project'
     );
 

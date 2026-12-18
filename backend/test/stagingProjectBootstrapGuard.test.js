@@ -55,7 +55,7 @@ test(
     const required = [
       '# AV Silks Staging Project Bootstrap',
       'Separate Staging Project Required',
-      'avsilks-5e81a',
+      'avsilks-india-2026',
       'must never be used as the staging project',
       'Explicit Cloud Mutation Approval',
       'Project Creation Gate',
@@ -96,7 +96,7 @@ test(
       '#!/usr/bin/env bash',
       'set +e',
       'release/mvp-production-readiness',
-      'avsilks-5e81a',
+      'avsilks-india-2026',
       'firebase projects:list --json',
       'STAGING_PROJECT_STATUS=NOT_FOUND',
       'STAGING_PROJECT_BOOTSTRAP_STATUS=BLOCKED_REQUIRES_EXPLICIT_APPROVAL',

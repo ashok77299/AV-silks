@@ -4,7 +4,7 @@ umask 077
 
 EXPECTED_BRANCH="release/mvp-production-readiness"
 STAGING_PROJECT_ID="avsilks-staging-20260820-01"
-PRODUCTION_PROJECT_ID="avsilks-5e81a"
+PRODUCTION_PROJECT_ID="avsilks-india-2026"
 LOCAL_EMULATOR_PROJECT_ID="demo-avsilks-local"
 NESTED_FRONTEND_PROJECT_ID="DISABLED_USE_ROOT_CONFIG"
 
@@ -233,6 +233,9 @@ if staging_id in frontend:
 
 if production_id in frontend:
     raise SystemExit(42)
+
+if "avsilks-5e81a" in frontend:
+    raise SystemExit(43)
 
 backend = backend_options_path.read_text(
     encoding="utf-8"

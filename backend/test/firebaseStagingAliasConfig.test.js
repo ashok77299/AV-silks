@@ -26,7 +26,7 @@ const firebasercPath =
   );
 
 const PRODUCTION_PROJECT_ID =
-  'avsilks-5e81a';
+  'avsilks-india-2026';
 
 const STAGING_PROJECT_ID =
   'avsilks-staging-20260820-01';

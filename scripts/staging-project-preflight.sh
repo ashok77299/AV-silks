@@ -3,7 +3,7 @@ set +e
 umask 077
 
 EXPECTED_BRANCH="release/mvp-production-readiness"
-PRODUCTION_PROJECT_ID="avsilks-5e81a"
+PRODUCTION_PROJECT_ID="avsilks-india-2026"
 
 TMP_DIR=""
 
@@ -178,7 +178,7 @@ possible_staging = [
     for project_id in project_ids
     if (
         project_id != production_id
-        and "avsilks" in project_id.lower()
+        and project_id == "avsilks-staging-20260820-01"
     )
 ]
 

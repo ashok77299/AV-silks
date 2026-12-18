@@ -96,7 +96,7 @@ test(
 
     assert.equal(
       rootRc.projects.default,
-      'avsilks-5e81a',
+      'avsilks-india-2026',
       'root production alias must remain locked'
     );
 
@@ -177,7 +177,7 @@ test(
 
     assert.doesNotMatch(
       frontend,
-      /avsilks-5e81a/
+      /(?:avsilks-5e81a|avsilks-india-2026)/
     );
 
     assert.match(
@@ -205,7 +205,7 @@ test(
       'set +e',
       'EXPECTED_BRANCH="release/mvp-production-readiness"',
       'STAGING_PROJECT_ID="avsilks-staging-20260820-01"',
-      'PRODUCTION_PROJECT_ID="avsilks-5e81a"',
+      'PRODUCTION_PROJECT_ID="avsilks-india-2026"',
       'LOCAL_EMULATOR_PROJECT_ID="demo-avsilks-local"',
       'NESTED_FRONTEND_PROJECT_ID="DISABLED_USE_ROOT_CONFIG"',
       'FRONTEND_LEGACY_FIREBASE_CONFIG_STATUS=QUARANTINED',

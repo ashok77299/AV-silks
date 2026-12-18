@@ -50,7 +50,7 @@ test(
       'set +e',
       'EXPECTED_BRANCH="release/mvp-production-readiness"',
       'STAGING_PROJECT_ID="avsilks-staging-20260820-01"',
-      'PRODUCTION_PROJECT_ID="avsilks-5e81a"',
+      'PRODUCTION_PROJECT_ID="avsilks-india-2026"',
       'STAGING_E2E_BASE_URL',
       'STAGING_E2E_PUBLIC_PROVENANCE_ID',
       '/api/health',
@@ -91,7 +91,7 @@ test(
     );
 
     const forbidden = [
-      /https:\/\/avsilks-5e81a(?:\.|\/)/i,
+      /https:\/\/(?:avsilks-5e81a|avsilks-india-2026)(?:\.|\/)/i,
       /firebase\s+deploy/i,
       /firebase\s+use\b/i,
       /functions:secrets:/i,

@@ -8,7 +8,7 @@ The current Spark/production project remains protected while staging readiness i
 
 ## Separate Staging Project Required
 
-The existing Firebase project `avsilks-5e81a` is the current AV Silks production/Spark identity and **must never be used as the staging project**.
+The existing Firebase project `avsilks-india-2026` is the current AV Silks production/Spark identity and **must never be used as the staging project**.
 
 A separate Firebase project must be selected or created specifically for staging.
 
@@ -28,7 +28,7 @@ Before project creation:
 
 1. Confirm that no suitable separate staging project already exists.
 2. Agree on the exact staging project ID.
-3. Confirm that the ID is not `avsilks-5e81a`.
+3. Confirm that the ID is not `avsilks-india-2026`.
 4. Obtain explicit approval for the project-creation cloud mutation.
 5. Record the resulting staging project identity.
 6. Re-run the read-only staging preflight.
@@ -88,7 +88,7 @@ It does not mean:
 
 Stop the staging bootstrap workflow if any of the following occurs:
 
-- the proposed staging project ID equals `avsilks-5e81a`;
+- the proposed staging project ID equals `avsilks-india-2026`;
 - the staging identity is ambiguous;
 - explicit cloud-mutation approval has not been given;
 - billing state is unknown where Blaze use is required;
@@ -97,3 +97,8 @@ Stop the staging bootstrap workflow if any of the following occurs:
 - a secret value appears in output or tracked files.
 
 The safe default is to remain blocked until the exact missing approval or verification is completed.
+
+
+## Legacy project restriction
+
+The legacy project `avsilks-5e81a` must never be used as the staging project.

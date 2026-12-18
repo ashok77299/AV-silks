@@ -50,7 +50,7 @@ test(
       'set +e',
       'EXPECTED_BRANCH="release/mvp-production-readiness"',
       'STAGING_PROJECT_ID="avsilks-staging-20260820-01"',
-      'PRODUCTION_PROJECT_ID="avsilks-5e81a"',
+      'PRODUCTION_PROJECT_ID="avsilks-india-2026"',
       'git status --porcelain',
       'git ls-remote github',
       'firebase projects:list --json',

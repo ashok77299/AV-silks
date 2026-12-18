@@ -69,7 +69,7 @@ test(
       'set +e',
       'EXPECTED_BRANCH="release/mvp-production-readiness"',
       'STAGING_PROJECT_ID="avsilks-staging-20260820-01"',
-      'PRODUCTION_PROJECT_ID="avsilks-5e81a"',
+      'PRODUCTION_PROJECT_ID="avsilks-india-2026"',
       'STAGING_ROLLBACK_SOURCE_SHA',
       'STAGING_ROLLBACK_TARGET_SHA',
       '--check',
