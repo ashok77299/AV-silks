@@ -1,7 +1,7 @@
-import React, { lazy, Suspense, useEffect, useState } from "react";
+import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
-import { onAuthStateChanged } from "firebase/auth";
-import { needsVerification } from "./services/accountAccess";
+import { onIdTokenChanged } from "firebase/auth";
+import { observeAccount } from "./services/accountState";
 import { auth } from "./firebase";
 import Navbar from "./components/Navbar";
 const Home = lazy(() => import("./pages/Home"));
@@ -42,61 +42,18 @@ function RequireAdmin({ user, trustedSession, children }) {
 }
 
 function App() {
-  const [user, setUser] = useState(null);
-  const [trustedSession, setTrustedSession] = useState(null);
-  const [pendingEmail, setPendingEmail] = useState(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const [{ user, trustedSession, pendingEmail, authLoading }, setAccount] =
+    useState({ user: null, trustedSession: null, pendingEmail: null, authLoading: true });
+  const observer = useRef(null);
 
   useEffect(() => {
-    let active = true;
-
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      if (!active) {
-        return;
-      }
-
-      setAuthLoading(true);
-      const pending = needsVerification(currentUser);
-      setPendingEmail(pending ? currentUser : null);
-      setUser(pending ? null : currentUser);
-      setTrustedSession(null);
-
-      if (!currentUser || pending) {
-        setAuthLoading(false);
-        return;
-      }
-
-      try {
-        const session = await fetchTrustedAuthSession(currentUser);
-
-        if (
-          active &&
-          auth.currentUser?.uid === currentUser.uid
-        ) {
-          setTrustedSession(session);
-        }
-      } catch (error) {
-        console.error(
-          "Trusted authentication session failed:",
-          error
-        );
-
-        if (active) {
-          setTrustedSession(null);
-        }
-      } finally {
-        if (
-          active &&
-          auth.currentUser?.uid === currentUser.uid
-        ) {
-          setAuthLoading(false);
-        }
-      }
-    });
-
+    const subscription = observeAccount(auth, onIdTokenChanged,
+      fetchTrustedAuthSession, setAccount,
+      import.meta.env.VITE_USE_FIREBASE_EMULATORS === "true");
+    observer.current = subscription;
     return () => {
-      active = false;
-      unsubscribe();
+      observer.current = null;
+      subscription.stop();
     };
   }, []);
 
@@ -138,7 +95,7 @@ function App() {
               <Route path="/cart" element={<Cart />} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/provenance/:publicId" element={<PublicProvenance />} />
-              <Route path="/login" element={user ? <Navigate to={isAdministrativeRole(trustedSession?.role) ? "/admin" : "/"} replace /> : <Login key={pendingEmail?.uid || "guest"} pendingUser={pendingEmail} />} />
+              <Route path="/login" element={user ? <Navigate to={isAdministrativeRole(trustedSession?.role) ? "/admin" : "/"} replace /> : <Login key={pendingEmail?.uid || "guest"} pendingUser={pendingEmail} onVerified={u => observer.current?.sync(u)} />} />
               <Route path="/checkout" element={<RequireAuth user={user}><Checkout /></RequireAuth>} />
               <Route path="/orders" element={<RequireAuth user={user}><MyOrders /></RequireAuth>} />
               <Route path="/orders/:id" element={<RequireAuth user={user}><OrderDetails /></RequireAuth>} />

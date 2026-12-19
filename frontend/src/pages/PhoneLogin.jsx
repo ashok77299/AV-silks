@@ -9,6 +9,8 @@ import { BRAND } from "../config/branding";
 
 function PhoneLogin() {
 
+  const containerRef = useRef(null);
+  const [error, setError] = useState("");
   const verifierRef = useRef(null);
 
   const [phone, setPhone] = useState("");
@@ -21,29 +23,11 @@ function PhoneLogin() {
   function clearRecaptcha() {
     try {
       verifierRef.current?.clear();
-    } catch (error) {
-      console.warn("reCAPTCHA clear warning:", error);
+    } catch {
+      // The verifier may already be disposed.
     }
-
     verifierRef.current = null;
-
-    if (window.recaptchaVerifier) {
-      try {
-        window.recaptchaVerifier.clear();
-      } catch {
-        // Already cleared.
-      }
-
-      window.recaptchaVerifier = null;
-    }
-
-    const container = document.getElementById(
-      "recaptcha-container"
-    );
-
-    if (container) {
-      container.innerHTML = "";
-    }
+    containerRef.current?.replaceChildren();
   }
 
   function createRecaptcha() {
@@ -51,20 +35,17 @@ function PhoneLogin() {
 
     const verifier = new RecaptchaVerifier(
       auth,
-      "recaptcha-container",
+      containerRef.current,
       {
         size: "invisible",
-        callback: () => {
-          console.log("reCAPTCHA verified");
-        },
         "expired-callback": () => {
-          clearRecaptcha();
+          if (verifierRef.current === verifier) clearRecaptcha();
         }
       }
     );
 
     verifierRef.current = verifier;
-    window.recaptchaVerifier = verifier;
+
 
     return verifier;
   }
@@ -85,9 +66,10 @@ function PhoneLogin() {
 
   async function handleSendOtp(event) {
     event.preventDefault();
+    setError("");
 
     if (!/^[6-9][0-9]{9}$/.test(phone)) {
-      alert("సరైన 10 అంకెల మొబైల్ నంబర్ నమోదు చేయండి.");
+      setError("సరైన 10 అంకెల మొబైల్ నంబర్ నమోదు చేయండి.");
       return;
     }
 
@@ -106,7 +88,7 @@ function PhoneLogin() {
       setOtp("");
     } catch {
       clearRecaptcha();
-      alert("OTP పంపలేకపోయాం. మళ్లీ ప్రయత్నించండి.");
+      setError("OTP పంపలేకపోయాం. మళ్లీ ప్రయత్నించండి.");
     } finally {
       setLoading(false);
     }
@@ -114,14 +96,15 @@ function PhoneLogin() {
 
   async function handleVerifyOtp(event) {
     event.preventDefault();
+    setError("");
 
     if (!confirmationResult) {
-      alert("ముందుగా Get OTP నొక్కండి.");
+      setError("ముందుగా Get OTP నొక్కండి.");
       return;
     }
 
     if (!/^[0-9]{6}$/.test(otp)) {
-      alert("సరైన 6 అంకెల OTP నమోదు చేయండి.");
+      setError("సరైన 6 అంకెల OTP నమోదు చేయండి.");
       return;
     }
 
@@ -132,13 +115,14 @@ function PhoneLogin() {
 
       clearRecaptcha();
     } catch {
-      alert("OTP ధృవీకరణ విఫలమైంది. మళ్లీ ప్రయత్నించండి.");
+      setError("OTP ధృవీకరణ విఫలమైంది. మళ్లీ ప్రయత్నించండి.");
     } finally {
       setLoading(false);
     }
   }
 
   function handleUseDifferentNumber() {
+    setError("");
     setConfirmationResult(null);
     setOtp("");
     clearRecaptcha();
@@ -157,7 +141,7 @@ function PhoneLogin() {
       }}
     >
       <div
-        id="recaptcha-container"
+        ref={containerRef}
         style={{
           position: "fixed",
           width: "1px",
@@ -214,6 +198,7 @@ function PhoneLogin() {
           Sign in to continue
         </p>
 
+        {error && <p role="alert">{error}</p>}
         {!confirmationResult ? (
           <form
             onSubmit={handleSendOtp}

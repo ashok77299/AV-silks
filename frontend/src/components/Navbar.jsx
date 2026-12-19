@@ -197,10 +197,9 @@ function Navbar({ user, trustedSession }) {
             <FaUser />
           </div>
 
-          <div>
+          <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
             <strong>
               {user?.displayName ||
-                user?.email ||
                 user?.phoneNumber ||
                  t("account.welcome", { brand: BRAND.name }) }
             </strong>

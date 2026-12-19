@@ -7,7 +7,7 @@ import {
 import { auth } from "../firebase";
 import { BRAND } from "../config/branding";
 import { useLocale } from "../context/LocaleContext";
-import { submitAccount, checkVerification, errorKey } from "../services/accountAccess";
+import { submitAccount, refreshAccount, errorKey, sendLink, googleLogin, statusText } from "../services/accountAccess";
 import { accountText } from "../i18n/accountText";
 import "./AccountAccess.css";
 
@@ -16,7 +16,7 @@ const sdk = { signInWithEmailAndPassword, createUserWithEmailAndPassword,
 const PhoneLogin = import.meta.env.VITE_USE_FIREBASE_EMULATORS === "true"
   ? lazy(() => import("./PhoneLogin")) : null;
 
-export default function Login({ pendingUser }) {
+export default function Login({ pendingUser, onVerified }) {
   const { locale } = useLocale();
   const t = accountText(locale);
   const [mode, setMode] = useState("login");
@@ -52,16 +52,10 @@ export default function Login({ pendingUser }) {
     run(() => submitAccount(mode, email, password, auth, sdk));
   }
 
-  async function sendLink() {
-    if (auth.currentUser !== pendingUser) return "failed";
-    await sendEmailVerification(pendingUser);
-    setSent(true);
-    return "sent";
-  }
-
-  async function refresh() {
-    if (!await checkVerification(auth, pendingUser)) return "pending";
-    window.location.reload();
+  async function requestLink() {
+    const result = await sendLink(auth, pendingUser, sendEmailVerification);
+    setSent(result === "sent");
+    return result;
   }
 
   if (PhoneLogin && mode === "phone" && !pendingUser) {
@@ -76,21 +70,25 @@ export default function Login({ pendingUser }) {
         <h1 id="access-title">{title}</h1>
         {pendingUser ? (
           <>
-            <p>{t.instructions}</p>
+            {!(pendingUser.verified && notice === "retry") && (
+              <p>{!pendingUser.email ? t.failed : pendingUser.verified ? t.retry : t.instructions}</p>
+            )}
             <strong dir="auto">{pendingUser.email}</strong>
-            <button className="primary" disabled={busy} onClick={() => run(sendLink)}>
-              {sent ? t.resend : t.send}
-            </button>
-            <button disabled={busy} onClick={() => run(refresh)}>{t.check}</button>
+            {pendingUser.email && !pendingUser.verified && (
+              <button className="primary" disabled={busy} onClick={() => run(requestLink)}>
+                {sent ? t.resend : t.send}
+              </button>
+            )}
+            {pendingUser.email && (
+              <button disabled={busy} onClick={() => run(() => refreshAccount(auth, pendingUser, onVerified))}>{t.check}</button>
+            )}
             <button className="link" disabled={busy}
               onClick={() => run(() => signOut(auth))}>{t.logout}</button>
           </>
         ) : (
           <>
             {mode !== "reset" && <>
-              <button type="button" disabled={busy} onClick={() => run(async () => {
-                await signInWithPopup(auth, new GoogleAuthProvider());
-              })}>{t.google}</button>
+              <button type="button" disabled={busy} onClick={() => run(() => googleLogin(auth, GoogleAuthProvider, signInWithPopup))}>{t.google}</button>
               <span className="divider">{t.or}</span>
             </>}
             <form key={mode} onSubmit={submit}>
@@ -124,7 +122,7 @@ export default function Login({ pendingUser }) {
             </button>}
           </>
         )}
-        <div role="status" aria-live="polite">{busy ? t.wait : t[notice]}</div>
+        <div role="status" aria-live="polite">{busy ? t.wait : statusText(t, notice)}</div>
       </section>
     </main>
   );

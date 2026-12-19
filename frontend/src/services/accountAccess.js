@@ -3,8 +3,8 @@ export function needsVerification(user) {
   return Boolean(user?.email && user.emailVerified !== true);
 }
 
-export async function submitAccount(mode, email, password, auth, sdk) {
-  const address = email.trim();
+export async function submitAccount(mode, email, password = "", auth, sdk) {
+  const address = typeof email === "string" ? email.trim() : "";
   if (!address) return "invalid";
   if (mode === "reset") {
     try {
@@ -15,11 +15,16 @@ export async function submitAccount(mode, email, password, auth, sdk) {
     return "resetSent";
   }
   if (mode === "register") {
-    if (Array.from(password).length < 15 || password.length > 4096) return "policy";
+    // Keep the app's 15-code-point minimum. The SDK and HTML maxLength
+    // measure UTF-16 units, so enforce their upper bound before splitting.
+    if (typeof password !== "string" || password.length > 4096 ||
+        Array.from(password).length < 15) return "policy";
+    if (typeof sdk?.validatePassword !== "function") return "failed";
     const policy = await sdk.validatePassword(auth, password);
-    if (!policy?.isValid) return "policy";
+    if (policy?.isValid !== true) return "policy";
     await sdk.createUserWithEmailAndPassword(auth, address, password);
   } else if (mode === "login") {
+    if (typeof password !== "string" || !password) return "invalid";
     await sdk.signInWithEmailAndPassword(auth, address, password);
   } else {
     throw new Error("Unsupported account action");
@@ -27,12 +32,56 @@ export async function submitAccount(mode, email, password, auth, sdk) {
   return "";
 }
 
-export async function checkVerification(auth, user) {
-  if (!user || auth.currentUser !== user) return false;
+export function currentAccount(auth, expected) {
+  const user = auth.currentUser;
+  return user?.uid && user.uid === expected?.uid && user.email === expected.email
+    ? user : null;
+}
+
+export async function verifiedToken(auth, user, force = false) {
+  if (!user?.email || auth.currentUser !== user || needsVerification(user)) return false;
+  const email = user.email;
+  const { claims } = await user.getIdTokenResult(force);
+  return auth.currentUser === user && user.email === email && user.emailVerified === true &&
+    claims?.sub === user.uid && claims.email === email && claims.email_verified === true;
+}
+
+export async function checkVerification(auth, expected) {
+  const user = currentAccount(auth, expected);
+  if (!user) return false;
+  const email = user.email;
   await user.reload();
-  if (auth.currentUser !== user || !user.emailVerified) return false;
-  await user.getIdToken(true);
-  return auth.currentUser === user;
+  if (user.email !== email || auth.currentUser !== user) return false;
+  return verifiedToken(auth, user, true);
+}
+
+export async function refreshAccount(auth, expected, onVerified) {
+  const user = currentAccount(auth, expected);
+  if (!user) return "failed";
+  const verified = await checkVerification(auth, expected);
+  // Bind completion to the instance that started the operation, even for the same UID.
+  if (currentAccount(auth, expected) !== user) return "failed";
+  if (!verified) return user.emailVerified ? "retry" : "pending";
+  const accepted = await onVerified?.(user);
+  if (currentAccount(auth, expected) !== user) return "failed";
+  if (!user.emailVerified) return "pending";
+  return accepted === true ? "" : "retry";
+}
+
+export async function sendLink(auth, expected, send) {
+  const user = currentAccount(auth, expected);
+  if (!user || !needsVerification(user)) return "failed";
+  await send(user);
+  return currentAccount(auth, expected) === user ? "sent" : "failed";
+}
+
+export async function googleLogin(auth, Provider, popup) {
+  await popup(auth, new Provider());
+}
+
+export function statusText(t, notice) {
+  if (!notice) return "";
+  return Object.hasOwn(t, notice) && typeof t[notice] === "string" ? t[notice] : t.failed;
 }
 
 export function errorKey(error) {
