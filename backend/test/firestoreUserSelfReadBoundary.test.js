@@ -42,14 +42,14 @@ function readUsersBlock() {
 }
 
 test(
-  'allows a signed-in user to get only their own user document',
+  'allows a verified user to get only their own user document',
   () => {
     const block =
       readUsersBlock();
 
     assert.match(
       block,
-      /allow\s+get\s*:\s*if\s+isSignedIn\(\)\s*&&\s*request\.auth\.uid\s*==\s*userId\s*;/
+      /allow\s+get\s*:\s*if\s+hasVerifiedEmail\(\)\s*&&\s*request\.auth\.uid\s*==\s*userId\s*;/
     );
   }
 );
@@ -79,3 +79,13 @@ test(
     );
   }
 );
+
+test('private profile and order reads require a verified email, including staff', () => {
+  const source = fs.readFileSync(rulesPath, 'utf8').replace(/\s+/g, ' ');
+  assert.ok(source.includes('function hasVerifiedEmail() { return request.auth != null ' +
+    '&& request.auth.token.email_verified == true && request.auth.token.email is string ' +
+    '&& request.auth.token.email.trim().size() > 0; }'));
+  assert.ok(source.includes('function hasTrustedRole(allowedRoles) { return hasVerifiedEmail() &&'));
+  assert.ok(source.includes('function isOrderOwner() { return hasVerifiedEmail() && resource.data.userId == request.auth.uid;'));
+  assert.ok(source.includes('match /orders/{orderId} { allow read: if isAdmin() || isOrderOwner();'));
+});

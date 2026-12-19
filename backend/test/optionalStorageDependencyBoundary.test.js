@@ -43,7 +43,7 @@ test(
       dependencies[
         'firebase-admin'
       ],
-      '14.2.0'
+      '14.7.0'
     );
 
     assert.equal(
@@ -57,7 +57,7 @@ test(
       dependencies[
         '@google-cloud/firestore'
       ],
-      '8.7.1',
+      '9.4.1',
       'Firestore must be an explicit direct dependency when Firebase Admin optional dependencies are omitted'
     );
 

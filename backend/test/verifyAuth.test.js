@@ -321,6 +321,7 @@ test('valid token attaches trusted user and calls next', async () => {
             'customer-uid-1',
           email:
             'customer@example.com',
+          email_verified: true,
           phone_number:
             '+919876543210',
           auth_time: 123456,
@@ -336,6 +337,8 @@ test('valid token attaches trusted user and calls next', async () => {
 
         return {
           disabled: false,
+          email: 'customer@example.com',
+          emailVerified: true,
         };
       },
     });
@@ -392,3 +395,43 @@ test('valid token attaches trusted user and calls next', async () => {
     loaded.cleanup();
   }
 });
+
+for (const [label, claim, record] of [
+  ['unverified token', { email_verified: false }, {}],
+  ['missing verification claim', { email_verified: undefined }, {}],
+  ['non-boolean claim', { email_verified: 'true' }, {}],
+  ['unverified live account', {}, { emailVerified: false }],
+  ['missing account verification', {}, { emailVerified: undefined }],
+  ['changed email', {}, { email: 'new@example.invalid' }],
+  ['missing email', { email: undefined }, { email: undefined }],
+  ['empty email', { email: '' }, { email: '' }],
+  ['whitespace email', { email: '   ' }, { email: '   ' }],
+  ['case mismatch', {}, { email: 'Test@example.invalid' }],
+  ['trailing whitespace mismatch', {}, { email: 'test@example.invalid ' }],
+  ['phone only', { email: undefined, email_verified: false, phone_number: 'test' }, {}],
+]) {
+  test(label + ' cannot reach trusted role lookup or protected handlers', async () => {
+    const email = 'test@example.invalid';
+    let lookups = 0;
+    let handled = false;
+    const loaded = loadVerifyAuth({
+      verifyIdToken: async () => ({
+        uid: 'test-user', email, email_verified: true, role: ROLES.ADMIN, ...claim,
+      }),
+      getUser: async () => ({ disabled: false, email, emailVerified: true, ...record }),
+      database: { collection() { lookups++; throw new Error('unexpected lookup'); } },
+    });
+    try {
+      const req = { headers: { authorization: 'Bearer fixture' } };
+      const res = createResponse();
+      await loaded.verifyAuth(req, res, () => { handled = true; });
+      assert.equal(res.statusCode, 403);
+      assert.equal(res.body.code, 'EMAIL_VERIFICATION_REQUIRED');
+      assert.equal(lookups, 0);
+      assert.equal(handled, false);
+      assert.equal(req.user, undefined);
+    } finally {
+      loaded.cleanup();
+    }
+  });
+}

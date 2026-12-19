@@ -2,12 +2,15 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isSignedIn() {
-      return request.auth != null;
+    function hasVerifiedEmail() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.trim().size() > 0;
     }
 
     function hasTrustedRole(allowedRoles) {
-      return isSignedIn()
+      return hasVerifiedEmail()
         && exists(
           /databases/$(database)/documents/users/$(request.auth.uid)
         )
@@ -24,13 +27,13 @@ service cloud.firestore {
     }
 
     function isOrderOwner() {
-      return isSignedIn()
+      return hasVerifiedEmail()
         && resource.data.userId == request.auth.uid;
     }
 
     match /users/{userId} {
       allow get:
-        if isSignedIn()
+        if hasVerifiedEmail()
         && request.auth.uid == userId;
 
       allow list:

@@ -108,6 +108,21 @@ async function verifyAuth(req, res, next) {
       });
     }
 
+    // Require both a verified token and the current account record before role lookup.
+    if (
+      decodedToken.email_verified !== true ||
+      typeof decodedToken.email !== 'string' ||
+      !decodedToken.email.trim() ||
+      userRecord.emailVerified !== true ||
+      userRecord.email !== decodedToken.email
+    ) {
+      return res.status(403).json({
+        success: false,
+        code: 'EMAIL_VERIFICATION_REQUIRED',
+        message: 'Verify your email and sign in again.',
+      });
+    }
+
     const role = await resolveAuthenticatedRole(decodedToken);
 
     req.user = {
