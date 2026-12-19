@@ -1,10 +1,10 @@
 import logoAsset from "../assets/logo.png";
 
-const brandName = "AV Silks";
+import { brandName, shortName } from "./brandName.mjs";
 
 export const BRAND = {
   name: brandName,
-  shortName: "AV",
+  shortName,
   tagline: "Six Yards of Heritage",
 
   logo: logoAsset,
