@@ -1,3 +1,5 @@
+import AdminDashboard from "./pages/AdminDashboard.jsx";
+import OwnerDashboard from "./pages/OwnerDashboard.jsx";
 import { FEATURES } from "./config/features.js";
 import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
@@ -22,6 +24,7 @@ import { CartProvider } from "./context/CartContext";
 import { ProductProvider } from "./context/ProductContext";
 import { OrderProvider } from "./context/OrderContext";
 import { fetchTrustedAuthSession } from "./services/authSession";
+import { dashboardAccess } from "./services/dashboardAccess.mjs";
 import { isAdministrativeRole } from "./constants/roles";
 import { BRAND } from "./config/branding";
 
@@ -30,16 +33,28 @@ function RequireAuth({ user, children }) {
   return children;
 }
 
-function RequireAdmin({ user, trustedSession, children }) {
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
 
-  if (!isAdministrativeRole(trustedSession?.role)) {
-    return <Navigate to="/" replace />;
-  }
+function dashboardDestination(user,trustedSession){
+  const target=dashboardAccess(user,trustedSession);
 
-  return children;
+  if(target==="/login")
+    return user?"/":"/login";
+
+  return isAdministrativeRole(trustedSession?.role)
+    ? target
+    : "/";
+}
+
+function RequireDashboard({
+user,trustedSession,path,children
+}){
+const target=dashboardDestination(user,trustedSession);
+
+if(target!==path){
+return <Navigate to={target} replace />;
+}
+
+return children;
 }
 
 function App() {
@@ -96,13 +111,44 @@ function App() {
               <Route path="/cart" element={<Cart />} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/provenance/:publicId" element={<PublicProvenance />} />
-              <Route path="/login" element={user ? <Navigate to={isAdministrativeRole(trustedSession?.role) ? "/admin" : "/"} replace /> : <Login key={pendingEmail?.uid || "guest"} pendingUser={pendingEmail} onVerified={u => observer.current?.sync(u)} />} />
+              <Route path="/login" element={user ? <Navigate to={dashboardDestination(user,trustedSession)} replace /> : <Login key={pendingEmail?.uid || "guest"} pendingUser={pendingEmail} onVerified={u => observer.current?.sync(u)} />} />
               <Route path="/checkout" element={FEATURES.checkout ? (<RequireAuth user={user}><Checkout /></RequireAuth>) : <Navigate to="/cart" replace />} />
               <Route path="/orders" element={<RequireAuth user={user}><MyOrders /></RequireAuth>} />
               <Route path="/orders/:id" element={<RequireAuth user={user}><OrderDetails /></RequireAuth>} />
               <Route path="/profile" element={<RequireAuth user={user}><Profile user={user} /></RequireAuth>} />
               <Route path="/settings" element={<RequireAuth user={user}><Settings /></RequireAuth>} />
-              <Route path="/admin" element={<RequireAdmin user={user} trustedSession={trustedSession}><Admin user={user} trustedSession={trustedSession} /></RequireAdmin>} />
+
+<Route path="/admin" element={
+<RequireDashboard
+user={user}
+trustedSession={trustedSession}
+path="/admin">
+
+<AdminDashboard
+user={user}
+trustedSession={trustedSession}>
+<Admin user={user}
+trustedSession={trustedSession}/>
+
+</AdminDashboard>
+</RequireDashboard>
+}/>
+
+<Route path="/owner" element={
+<RequireDashboard
+user={user}
+trustedSession={trustedSession}
+path="/owner">
+
+<OwnerDashboard
+user={user}
+trustedSession={trustedSession}>
+<Admin user={user}
+trustedSession={trustedSession}/>
+</OwnerDashboard>
+</RequireDashboard>
+}/>
+
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>

@@ -19,6 +19,7 @@ import { auth } from "../firebase";
 import { useCart } from "../context/CartContext";
 import { BRAND } from "../config/branding";
 import { useLocale } from "../context/LocaleContext";
+import { dashboardAccess } from "../services/dashboardAccess.mjs";
 import { isAdministrativeRole } from "../constants/roles";
 import LanguageSwitcher from "./LanguageSwitcher";
 import "./Navbar.css";
@@ -34,7 +35,9 @@ function Navbar({ user, trustedSession }) {
     0
   );
 
-  const isAdmin = isAdministrativeRole(trustedSession?.role);
+  const dashboard=dashboardAccess(user,trustedSession);
+const isAdmin = isAdministrativeRole(trustedSession?.role)
+  && (dashboard==="/admin" || dashboard==="/owner");
 
   useEffect(() => {
     document.body.style.overflow = isOpen ? "hidden" : "";
@@ -266,12 +269,12 @@ function Navbar({ user, trustedSession }) {
 
           {isAdmin ? (
             <Link
-              to="/admin"
+              to={dashboard}
               onClick={closeDrawer}
               className="nav-drawer__admin-link"
             >
               <FaUserShield />
-              <span>{t("nav.adminPanel")}</span>
+              <span>{dashboard==="/owner"?"Owner Dashboard":t("nav.adminPanel")}</span>
             </Link>
           ) : null}
         </nav>

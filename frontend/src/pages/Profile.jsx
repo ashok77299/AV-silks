@@ -1,3 +1,4 @@
+import CustomerDashboard from "../components/CustomerDashboard.jsx";
 import {
   FaCamera,
   FaEnvelope,
@@ -61,6 +62,7 @@ function Profile({ user }) {
             ఇక్కడ చూడవచ్చు.
           </p>
         </header>
+        <CustomerDashboard />
 
         <section
           className="card"
