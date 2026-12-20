@@ -1,3 +1,6 @@
+import SparkCheckout from "../components/SparkCheckout";
+import {useProducts} from "../context/ProductContext";
+import {calculateLiveCart} from "../services/liveCart.mjs";
 import { FEATURES } from "../config/features.js";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -31,13 +34,20 @@ function Cart() {
   const navigate = useNavigate();
 
   const {
-    cart,
-    subtotal,
+    cart: savedCart,
     increaseQuantity,
     decreaseQuantity,
     removeFromCart,
     clearCart
   } = useCart();
+
+
+  const {products,loading,error}=useProducts();
+
+
+  const {cart,blocked,subtotal}=calculateLiveCart(
+    savedCart,products,loading,error
+  );
 
   const shippingCharge =
     subtotal >= 999 || subtotal === 0 ? 0 : 79;
@@ -115,6 +125,23 @@ function Cart() {
                 <div className="cart-item__details">
                   <h2>{item.name}</h2>
 
+{loading&&<p>ధర పరిశీలిస్తున్నాం...</p>}
+
+{!loading&&error&&
+<p role="alert">Products లోడ్ కాలేదు</p>}
+
+{!loading&&!error&&!item.valid&&
+<p role="alert" style={{color:"#b91c1c"}}>
+{item.reason==="STOCK_LIMIT"
+? "అందుబాటులో ఉన్న స్టాక్: "+item.stock
+: "ప్రస్తుతం కొనుగోలుకు అందుబాటులో లేదు"}
+</p>}
+
+{item.valid&&item.changed&&
+<p style={{color:"#156747"}}>
+ధర మారింది. తాజా ధర వర్తిస్తుంది.
+</p>}
+
                   <p className="cart-item__price">
                     ₹
                     {Number(item.price).toLocaleString(
@@ -141,7 +168,9 @@ function Cart() {
                         onClick={() =>
                           increaseQuantity(item.id)
                         }
-                        aria-label="Increase quantity"
+                        disabled={!item.valid||
+item.quantity>=Math.min(item.stock,10)}
+aria-label="Increase quantity"
                       >
                         <FaPlus />
                       </button>
@@ -173,6 +202,11 @@ function Cart() {
 
           <aside className="cart-summary card">
             <h2>Order Summary</h2>
+{blocked&&
+<p role="alert" style={{color:"#b91c1c"}}>
+ధర లేదా స్టాక్ పరిశీలన అవసరం.
+అందుబాటులో లేని వస్తువులు మొత్తంలో చేర్చలేదు.
+</p>}
 
             <div className="cart-summary__row">
               <span>Subtotal</span>
@@ -199,7 +233,18 @@ function Cart() {
               </strong>
             </div>
 
-            {FEATURES.checkout && (
+            
+{import.meta.env.VITE_USE_FIREBASE_EMULATORS==="true"
+&& !FEATURES.checkout && (
+<SparkCheckout
+cart={cart}
+subtotal={subtotal}
+shippingCharge={shippingCharge}
+grandTotal={grandTotal}
+blocked={blocked}
+/>
+)}
+{FEATURES.checkout && !blocked && (
               <>
                 <p className="cart-summary__note">
               Final price and stock will be verified

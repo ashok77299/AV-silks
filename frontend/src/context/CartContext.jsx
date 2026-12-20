@@ -1,3 +1,4 @@
+import {useProducts} from "./ProductContext";
 import {
   createContext,
   useContext,
@@ -50,6 +51,7 @@ function normalizeProduct(product) {
 }
 
 export function CartProvider({ children }) {
+  const {products:liveProducts}=useProducts();
   const [cart, setCart] = useState(readStoredCart);
 
   useEffect(() => {
@@ -129,6 +131,11 @@ export function CartProvider({ children }) {
   }
 
   function updateQuantity(productId, quantity) {
+    const live=liveProducts.find(p=>p.id===productId);
+    if(!live||live.active!==true||
+       !Number.isSafeInteger(live.stock)||
+       live.stock<=0)return;
+
     const safeQuantity = Math.max(
       1,
       Math.min(Number(quantity) || 1, 10)
@@ -140,10 +147,7 @@ export function CartProvider({ children }) {
           return item;
         }
 
-        const maxAllowed =
-          Number.isFinite(item.stock) && item.stock > 0
-            ? Math.min(item.stock, 10)
-            : 10;
+        const maxAllowed=Math.min(live.stock,10);
 
         return {
           ...item,
