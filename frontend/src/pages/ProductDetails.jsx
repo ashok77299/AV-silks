@@ -1,3 +1,4 @@
+import {stockStatus} from "../services/productReply.mjs";
 import {discount} from "../services/priceDiscount.mjs";
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -244,10 +245,11 @@ function ProductDetails() {
           <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "#555", fontSize: "13px", fontWeight: "bold" }}><FaTruck color="#4a1c1c" size={18}/> Free Delivery</div>
         </div>
 
-        <div style={{ color: product.stock === "In Stock" ? "green" : "red", fontWeight: "bold", fontSize: "15px" }}>
-          {product.stock}
+        <div style={{ color: stockStatus(product.stock) === "available" ? "green" : "red", fontWeight: "bold", fontSize: "15px" }}>
+          {stockStatus(product.stock)==="unknown"?"—":product.stock}
         </div>
       </div>
+
 
       {recommendations.length > 0 && (
         <section

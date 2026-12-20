@@ -1,4 +1,3 @@
-import ShopChat from "../components/ShopChat.jsx";
 import { useEffect, useMemo, useState } from "react";
 import HeroSection from "../components/home/HeroSection";
 import CategorySection from "../components/home/CategorySection";
@@ -47,7 +46,7 @@ function Home() {
         <SearchAI onSearchChange={setSearchQuery} />
       </div>
 
-      <ShopChat />
+
       <section
         id="featured-products"
         className="section home-products home-products--first"

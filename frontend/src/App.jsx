@@ -1,5 +1,6 @@
 import AdminDashboard from "./pages/AdminDashboard.jsx";
 import OwnerDashboard from "./pages/OwnerDashboard.jsx";
+import FloatingChat from "./components/FloatingChat.jsx";
 import { FEATURES } from "./config/features.js";
 import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
@@ -152,6 +153,7 @@ trustedSession={trustedSession}/>
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>
+            <FloatingChat accountId={user?.uid} user={user} session={trustedSession} />
           </Router>
         </CartProvider>
       </ProductProvider>
