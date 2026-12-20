@@ -1,3 +1,4 @@
+import { FEATURES } from "./config/features.js";
 import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import { onIdTokenChanged } from "firebase/auth";
@@ -96,12 +97,12 @@ function App() {
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/provenance/:publicId" element={<PublicProvenance />} />
               <Route path="/login" element={user ? <Navigate to={isAdministrativeRole(trustedSession?.role) ? "/admin" : "/"} replace /> : <Login key={pendingEmail?.uid || "guest"} pendingUser={pendingEmail} onVerified={u => observer.current?.sync(u)} />} />
-              <Route path="/checkout" element={<RequireAuth user={user}><Checkout /></RequireAuth>} />
+              <Route path="/checkout" element={FEATURES.checkout ? (<RequireAuth user={user}><Checkout /></RequireAuth>) : <Navigate to="/cart" replace />} />
               <Route path="/orders" element={<RequireAuth user={user}><MyOrders /></RequireAuth>} />
               <Route path="/orders/:id" element={<RequireAuth user={user}><OrderDetails /></RequireAuth>} />
               <Route path="/profile" element={<RequireAuth user={user}><Profile user={user} /></RequireAuth>} />
               <Route path="/settings" element={<RequireAuth user={user}><Settings /></RequireAuth>} />
-              <Route path="/admin" element={<RequireAdmin user={user} trustedSession={trustedSession}><Admin user={user} /></RequireAdmin>} />
+              <Route path="/admin" element={<RequireAdmin user={user} trustedSession={trustedSession}><Admin user={user} trustedSession={trustedSession} /></RequireAdmin>} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>

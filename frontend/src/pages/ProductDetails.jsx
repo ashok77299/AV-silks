@@ -1,3 +1,4 @@
+import {discount} from "../services/priceDiscount.mjs";
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useProducts } from '../context/ProductContext';
@@ -16,6 +17,22 @@ function ProductDetails() {
 
   const product = products.find(
     (item) => String(item.id) === String(id)
+  );
+
+
+  const actualMRP=Number(
+    product?.originalPrice||
+    product?.mrp||
+    product?.price||0
+  );
+
+  const sellingPrice=Number(
+    product?.salePrice||
+    product?.price||0
+  );
+
+  const currentDiscount=discount(
+    actualMRP,sellingPrice
   );
 
   const recommendations =
@@ -111,7 +128,7 @@ function ProductDetails() {
             overflow: "hidden"
           }}
         >
-          {product.offer && (
+          {currentDiscount > 0 && (
             <span
               style={{
                 position: "absolute",
@@ -126,7 +143,7 @@ function ProductDetails() {
                 zIndex: 10
               }}
             >
-              {product.offer} OFF
+              {currentDiscount}% OFF
             </span>
           )}
 
@@ -211,8 +228,8 @@ function ProductDetails() {
         </div>
 
         <div style={{ display: "flex", alignItems: "baseline", gap: "10px", marginBottom: "20px" }}>
-          <span style={{ color: "#4a1c1c", fontSize: "28px", fontWeight: "900" }}>₹{product.price}</span>
-          {product.offer && <span style={{ color: "#999", textDecoration: "line-through", fontSize: "16px" }}>₹{Math.floor(product.price * 1.2)}</span>}
+          <span style={{ color: "#4a1c1c", fontSize: "28px", fontWeight: "900" }}>₹{sellingPrice}</span>
+          {currentDiscount > 0 && <span style={{ color: "#999", textDecoration: "line-through", fontSize: "16px" }}>₹{actualMRP}</span>}
         </div>
 
         {/* Description */}

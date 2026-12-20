@@ -650,6 +650,47 @@ export async function deactivateProduct(
       trustedUser
     );
 
+
+  if(import.meta.env?.VITE_USE_FIREBASE_EMULATORS==="true"){
+    if(trustedUser.emailVerified!==true)
+      throw Error("Verified email required");
+
+    const {db,auth}=await import("../firebase.js");
+
+    if(!auth.currentUser||
+       auth.currentUser.uid!==trustedUser.uid)
+      throw Error("SESSION MISMATCH");
+
+    const {
+      doc,
+      runTransaction,
+      serverTimestamp
+    }=await import("firebase/firestore");
+
+    const ref=doc(db,"products",normalizedProductId);
+
+    await runTransaction(db,async tx=>{
+      const snap=await tx.get(ref);
+
+      if(!snap.exists())
+        throw Error("PRODUCT MISSING");
+
+      if(snap.data().active!==true)
+        throw Error("ALREADY INACTIVE");
+
+      tx.update(ref,{
+        active:false,
+        deactivatedAt:serverTimestamp(),
+        updatedAt:serverTimestamp()
+      });
+    });
+
+    return {
+      id:normalizedProductId,
+      active:false
+    };
+  }
+
   const apiBaseUrl =
     getNormalizedApiBaseUrl(
       getApiBaseUrlFn

@@ -1,9 +1,18 @@
+import {toPrice,toDiscount} from "../services/twoWayPrice.mjs";
+import {discount} from "../services/priceDiscount.mjs";
+import {db as priceDb} from "../firebase";
+import {
+doc as priceDoc,
+collection as priceCollection,
+runTransaction,
+serverTimestamp
+} from "firebase/firestore";
+import { FEATURES } from "../config/features.js";
 import { useEffect, useState } from "react";
 import {
   FaBox,
   FaPlus,
   FaUser,
-  FaTrash,
   FaInfoCircle
 } from "react-icons/fa";
 import { useProducts } from "../context/ProductContext";
@@ -62,7 +71,181 @@ const ORDER_FULFILMENT_ACTIONS =
     })
   });
 
-function Admin({ user }) {
+
+function AutoDiscount({mrp,price,change,locked}){
+const [draft,setDraft]=useState(null);
+const valid=Number(mrp)>0;
+const error=draft!==null&&draft!==""&&
+toPrice(mrp,draft)==="";
+
+return (
+<label style={{display:"grid",gap:6}}>
+Discount (%)
+<input
+type="text"
+inputMode="decimal"
+placeholder="ఉదా: 25"
+disabled={!valid||locked}
+value={draft??toDiscount(mrp,price)}
+onChange={e=>{
+const v=e.target.value;
+setDraft(v);
+change(toPrice(mrp,v));
+}}
+onBlur={()=>setDraft(null)}
+style={{
+padding:"12px",
+borderRadius:"8px",
+border:"1px solid #999",
+width:"100%",
+boxSizing:"border-box",
+fontSize:"16px"
+}}
+/>
+{!valid&&<small>ముందుగా MRP నమోదు చేయండి</small>}
+{error&&<small role="alert" style={{color:"#b91c1c"}}>
+0 నుంచి 100 కంటే తక్కువ శాతం నమోదు చేయండి
+</small>}
+{Number(price)>0&&Number(price)<=Number(mrp)&&
+<small style={{color:"#156747"}}>
+ఆదా ₹{(Number(mrp)-Number(price)).toFixed(2)}
+</small>}
+</label>
+);
+}
+
+function Admin({ user, trustedSession }) {
+
+
+const [deactivatingId,setDeactivatingId]=useState(null);
+
+
+async function deactivateSparkProduct(product){
+
+if(!canEditPrice||
+deactivatingId!==null||
+priceSaving||
+product.active!==true)return;
+
+if(import.meta.env.VITE_USE_FIREBASE_EMULATORS!=="true"){
+alert("Local Testing మాత్రమే");
+return;
+}
+
+if(!window.confirm(
+product.name+" ను Inactive చేయాలా?"
+))return;
+
+setDeactivatingId(product.id);
+
+try{
+const result=await removeProduct(product.id,user);
+
+if(!result?.success)return;
+
+setEditingPriceId(null);
+setPriceError("");
+
+alert("ప్రొడక్ట్ Inactive అయింది");
+
+}finally{
+setDeactivatingId(null);
+}
+}
+
+async function saveProductPrice(product){
+if(!canEditPrice||priceSaving)return;
+
+const value=Number(newPrice);
+
+if(!Number.isFinite(value)||value<=0||
+value>10000000||
+!/^\d+(\.\d{1,2})?$/.test(newPrice.trim())){
+setPriceError("సరైన ధర నమోదు చేయండి");
+return;
+}
+
+if(value===Number(product.price)){
+setPriceError("కొత్త ధర నమోదు చేయండి");
+return;
+}
+
+setPriceSaving(true);
+setPriceError("");
+
+try{
+const ref=priceDoc(priceDb,"products",product.id);
+const history=priceDoc(
+priceCollection(ref,"priceHistory")
+);
+
+await runTransaction(priceDb,async tx=>{
+const snap=await tx.get(ref);
+
+if(!snap.exists())
+throw Error("PRODUCT_MISSING");
+
+const old=snap.data();
+
+if(old.active!==true)
+throw Error("INACTIVE");
+
+if(old.price!==product.price)
+throw Error("PRICE_CHANGED");
+
+const mrp=Number(
+old.originalPrice??old.mrp??10000000
+);
+
+if(!Number.isFinite(mrp)||value>mrp)
+throw Error("MRP_LIMIT");
+
+if(old.salePrice!=null)
+throw Error("SALE_PRICE");
+
+tx.update(ref,{
+price:value,
+priceChangeId:history.id,
+updatedAt:serverTimestamp()
+});
+
+tx.set(history,{
+oldPrice:old.price,
+newPrice:value,
+changedBy:user.uid,
+changedAt:serverTimestamp()
+});
+});
+
+setEditingPriceId(null);
+setNewPrice("");
+alert("ధర విజయవంతంగా మారింది");
+
+}catch(e){
+const messages={
+MRP_LIMIT:"ధర MRP కంటే ఎక్కువ ఉండకూడదు",
+PRICE_CHANGED:"ధర మారింది. మళ్లీ ప్రయత్నించండి",
+INACTIVE:"ఈ ప్రొడక్ట్ ప్రస్తుతం అందుబాటులో లేదు",
+SALE_PRICE:"Sale Price ఉన్న ప్రొడక్ట్‌కు ప్రత్యేక పరిశీలన అవసరం"
+};
+
+setPriceError(messages[e.message]||
+"ధర మార్చడం సాధ్యం కాలేదు");
+console.error("PRICE UPDATE",e.code||e.message);
+}finally{
+setPriceSaving(false);
+}
+}
+
+  const canEditPrice =
+    user?.emailVerified === true &&
+    ["admin","owner"].includes(trustedSession?.role);
+
+  const [editingPriceId,setEditingPriceId]=useState(null);
+  const [newPrice,setNewPrice]=useState("");
+  const [priceSaving,setPriceSaving]=useState(false);
+  const [priceError,setPriceError]=useState("");
+
   const [activeTab, setActiveTab] = useState("orders");
   const [newProduct, setNewProduct] = useState(EMPTY_PRODUCT);
   const [submitting, setSubmitting] = useState(false);
@@ -122,9 +305,7 @@ function Admin({ user }) {
 
   const {
     products = [],
-    addProduct,
-    removeProduct
-  } = useProducts();
+    addProduct, removeProduct } = useProducts();
 
   const {
     orders = [],
@@ -1087,6 +1268,10 @@ function Admin({ user }) {
   async function handleOrderStatusUpdate(
     order
   ) {
+    if (!FEATURES.updateOrderStatus) {
+      return;
+    }
+
     const orderId =
       String(order?.id || "").trim();
 
@@ -1304,7 +1489,7 @@ function Admin({ user }) {
                     {order.status}
                   </span>
 
-                  {ORDER_FULFILMENT_ACTIONS[
+                  {FEATURES.updateOrderStatus && ORDER_FULFILMENT_ACTIONS[
                     order.status
                   ] ? (
                     <div
@@ -1411,9 +1596,7 @@ function Admin({ user }) {
                 <label style={labelStyle}>
                   Selling Price (₹) *
                   <input
-                    type="number"
-                    min="1"
-                    placeholder="3200"
+                    type="number" min="0.01" step="0.01" placeholder="3200"
                     required
                     value={newProduct.price}
                     onChange={(event) =>
@@ -1426,9 +1609,7 @@ function Admin({ user }) {
                 <label style={labelStyle}>
                   Original Price / MRP (₹)
                   <input
-                    type="number"
-                    min="1"
-                    placeholder="4000"
+                    type="number" min="0.01" step="0.01" placeholder="4000"
                     value={newProduct.originalPrice}
                     onChange={(event) =>
                       updateField(
@@ -1439,6 +1620,14 @@ function Admin({ user }) {
                     style={fieldStyle}
                   />
                 </label>
+<AutoDiscount
+key={newProduct.originalPrice}
+mrp={newProduct.originalPrice}
+price={newProduct.price}
+change={v=>updateField("price",v)}
+locked={submitting}
+/>
+
               </div>
 
               <div
@@ -1809,6 +1998,118 @@ function Admin({ user }) {
                         {product.category || "Uncategorized"}
                       </div>
 
+{canEditPrice && product.active===true &&
+editingPriceId===product.id && (
+<div style={{
+padding:"12px",
+marginTop:"10px",
+border:"1px solid #156747",
+borderRadius:"12px",
+display:"grid",
+gap:"10px"
+}}>
+<strong>ధర మార్చండి</strong>
+<span>ప్రస్తుత ధర ₹{product.price}</span>
+<span>MRP ₹{product.originalPrice??product.mrp??"—"}</span>
+
+<label>
+కొత్త ధర (₹)
+<input
+type="number"
+inputMode="decimal"
+min="0.01"
+step="0.01"
+value={newPrice}
+disabled={priceSaving}
+onChange={e=>setNewPrice(e.target.value)}
+style={{
+width:"100%",
+boxSizing:"border-box",
+padding:"12px",
+borderRadius:"8px",
+fontSize:"16px"
+}}
+/>
+</label>
+
+
+<div style={{
+padding:"10px",
+background:"#e6f5eb",
+color:"#14532d",
+borderRadius:"8px",
+fontWeight:600
+}}>
+Discount: {discount(
+product.originalPrice??product.mrp,
+newPrice
+)}%
+</div>
+
+<AutoDiscount
+key={product.id}
+mrp={product.originalPrice??product.mrp}
+price={newPrice}
+change={setNewPrice}
+locked={priceSaving}
+/>
+{priceError&&(
+<div role="alert" style={{color:"#b91c1c"}}>
+{priceError}
+</div>
+)}
+
+<button type="button"
+disabled={priceSaving}
+onClick={()=>saveProductPrice(product)}
+style={{
+background:"#156747",
+color:"white",
+minHeight:"44px",
+borderRadius:"8px",
+border:"none"
+}}>
+{priceSaving?"సేవ్ అవుతోంది...":"Save"}
+</button>
+
+<button type="button"
+disabled={priceSaving}
+onClick={()=>{
+setEditingPriceId(null);
+setPriceError("");
+setNewPrice("");
+}}
+style={{minHeight:"44px",borderRadius:"8px"}}>
+Cancel
+</button>
+</div>
+)}
+{canEditPrice && product.active === true && editingPriceId !== product.id && (
+  <button
+    type="button"
+    disabled={priceSaving}
+    onClick={()=>{
+      setEditingPriceId(product.id);
+      setNewPrice(String(product.price));
+      setPriceError("");
+    }}
+    style={{
+      marginTop:"8px",
+      padding:"10px 16px",
+      minHeight:"44px",
+      borderRadius:"10px",
+      border:"none",
+      background:"#156747",
+      color:"#ffffff",
+      fontWeight:600,
+      cursor:"pointer"
+    }}
+  >
+    ధర మార్చండి
+  </button>
+)}
+
+
                       <div
                         style={{
                           fontSize: "13px",
@@ -2178,30 +2479,30 @@ function Admin({ user }) {
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      aria-label={`Remove ${product.name}`}
-                      onClick={() => {
-                        const confirmed = window.confirm(
-                          `${product.name} తొలగించాలా?`
-                        );
+                    
+{canEditPrice && product.active===true && (
+<button
+type="button"
+aria-label={product.name+" Inactive చేయండి"}
+title="Inactive చేయండి"
+disabled={deactivatingId!==null||priceSaving}
+onClick={()=>deactivateSparkProduct(product)}
+style={{
+minWidth:"44px",
+minHeight:"44px",
+padding:"8px",
+border:"1px solid #fecaca",
+borderRadius:"10px",
+background:"#fff1f2",
+color:"#991b1b",
+fontWeight:600,
+cursor:"pointer"
+}}
+>
+{deactivatingId===product.id?"...":"Off"}
+</button>
+)}
 
-                        if (confirmed) {
-                          removeProduct(product.id, user);
-                        }
-                      }}
-                      style={{
-                        width: "44px",
-                        height: "44px",
-                        border: "none",
-                        borderRadius: "10px",
-                        background: "#fff0f0",
-                        color: "var(--color-danger)",
-                        cursor: "pointer"
-                      }}
-                    >
-                      <FaTrash />
-                    </button>
                   </div>
                 ))}
               </div>

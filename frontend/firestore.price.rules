@@ -1,0 +1,157 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function hasVerifiedEmail() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.trim().size() > 0;
+    }
+
+    function hasTrustedRole(allowedRoles) {
+      return hasVerifiedEmail()
+        && exists(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        )
+        && get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.role in allowedRoles;
+    }
+
+    function isAdmin() {
+      return hasTrustedRole([
+        "admin",
+        "owner"
+      ]);
+    }
+
+    function isOrderOwner() {
+      return hasVerifiedEmail()
+        && resource.data.userId == request.auth.uid;
+    }
+
+    match /users/{userId} {
+      allow get:
+        if hasVerifiedEmail()
+        && request.auth.uid == userId;
+
+      allow list:
+        if false;
+
+      allow create, update, delete:
+        if false;
+    }
+
+
+    match /products/{productId} {
+
+      function validPriceUpdate() {
+        let old = resource.data;
+        let next = request.resource.data;
+        let changeId = next.priceChangeId;
+        let historyPath =
+          /databases/$(database)/documents/products/$(productId)/priceHistory/$(changeId);
+
+        return isAdmin()
+          && old.price is number
+          && next.price is number
+          && next.price > 0
+          && next.price <= 10000000
+          && next.price != old.price
+          && next.price <= old.get(
+            "originalPrice",
+            old.get("mrp",10000000)
+          )
+          && changeId is string
+          && changeId.matches("^[A-Za-z0-9_-]{20,64}$")
+          && changeId != old.get("priceChangeId","")
+          && next.updatedAt == request.time
+          && next.diff(old).affectedKeys()
+            .hasOnly([
+              "price",
+              "priceChangeId",
+              "updatedAt"
+            ])
+          && !exists(historyPath)
+          && existsAfter(historyPath);
+      }
+
+      allow update: if validPriceUpdate();
+
+      match /priceHistory/{historyId} {
+
+        function validHistory() {
+          let productPath =
+            /databases/$(database)/documents/products/$(productId);
+          let before = get(productPath).data;
+          let after = getAfter(productPath).data;
+          let entry = request.resource.data;
+
+          return isAdmin()
+            && entry.keys().hasOnly([
+              "oldPrice",
+              "newPrice",
+              "changedBy",
+              "changedAt"
+            ])
+            && entry.oldPrice == before.price
+            && entry.newPrice == after.price
+            && before.price != after.price
+            && after.priceChangeId == historyId
+            && entry.changedBy == request.auth.uid
+            && entry.changedAt == request.time;
+        }
+
+        allow read: if isAdmin();
+        allow create: if validHistory();
+        allow update, delete: if false;
+      }
+    }
+
+    match /products/{productId} {
+
+      allow read:
+        if resource.data.active == true
+        || isAdmin();
+
+      allow create: if false;
+
+      allow update:
+        if isAdmin()
+        && resource.data.active == true
+        && request.resource.data.active == false
+        && request.resource.data.deactivatedAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            "active",
+            "deactivatedAt",
+            "updatedAt"
+          ]);
+
+      allow delete: if false;
+    }
+
+    match /publicProvenance/{publicId} {
+      allow get: if true;
+      allow list: if false;
+
+      allow create, update, delete:
+        if false;
+    }
+
+    match /orders/{orderId} {
+      allow read:
+        if isAdmin() || isOrderOwner();
+
+      allow create, update, delete:
+        if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

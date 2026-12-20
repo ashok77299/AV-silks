@@ -1,3 +1,4 @@
+import { FEATURES } from "../config/features.js";
 import {
   createContext,
   useContext,
@@ -132,6 +133,12 @@ export function OrderProvider({
   }, [user, admin]);
 
   async function placeOrder(orderData = {}) {
+    if (!FEATURES.placeOrder) {
+      throw new Error(
+        "This order feature is currently unavailable."
+      );
+    }
+
     if (!user) {
       throw new Error(
         "Order place చేయడానికి login అవసరం."
@@ -259,6 +266,12 @@ export function OrderProvider({
     id,
     reason
   ) {
+    if (!FEATURES.cancelOrder) {
+      throw new Error(
+        "This order feature is currently unavailable."
+      );
+    }
+
     if (!user) {
       throw new Error(
         "Order cancel చేయడానికి login అవసరం."
@@ -363,6 +376,12 @@ export function OrderProvider({
     newStatus,
     note = ""
   ) {
+    if (!FEATURES.updateOrderStatus) {
+      throw new Error(
+        "This order feature is currently unavailable."
+      );
+    }
+
     if (!admin) {
       throw new Error(
         "Only admin can update order status."

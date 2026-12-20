@@ -1,3 +1,4 @@
+import { FEATURES } from "../../config/features.js";
 import { Link } from "react-router-dom";
 import {
   FaBoxOpen,
@@ -140,7 +141,7 @@ function OrderCard({
           View Details
         </Link>
 
-        {normalized.status === "Processing" ? (
+        {FEATURES.cancelOrder && normalized.status === "Processing" ? (
           <button
             type="button"
             className="btn btn--ghost order-card__cancel"

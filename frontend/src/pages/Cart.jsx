@@ -1,3 +1,4 @@
+import { FEATURES } from "../config/features.js";
 import { Link, useNavigate } from "react-router-dom";
 import {
   FaMinus,
@@ -198,7 +199,9 @@ function Cart() {
               </strong>
             </div>
 
-            <p className="cart-summary__note">
+            {FEATURES.checkout && (
+              <>
+                <p className="cart-summary__note">
               Final price and stock will be verified
               during checkout.
             </p>
@@ -219,6 +222,8 @@ function Cart() {
             >
               Proceed to Checkout
             </button>
+              </>
+            )}
 
             <Link
               to="/#featured-products"

@@ -1,3 +1,4 @@
+import { FEATURES } from "../../config/features.js";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -340,7 +341,7 @@ function OrderDetails() {
               Reorder
             </button>
 
-            {canCancel ? (
+            {FEATURES.cancelOrder && canCancel ? (
               <button
                 type="button"
                 className="btn order-details-cancel"

@@ -10,7 +10,8 @@ import {
   collection,
   onSnapshot,
   orderBy,
-  query
+  query,
+  where
 } from "firebase/firestore";
 
 import { db } from "../firebase";
@@ -86,6 +87,7 @@ export function ProductProvider({ children }) {
     const productsRef = collection(db, "products");
     const productsQuery = query(
       productsRef,
+      where("active", "==", true),
       orderBy("createdAt", "desc")
     );
 
