@@ -1,4 +1,4 @@
-import {wantsComparison,candidates,compare} from "../services/compareSilks.mjs";
+import {pairIds,wantsComparison,candidates,compare} from "../services/compareSilks.mjs";
 import {occasion} from "../services/occasion.mjs";
 import {shopHelp} from "../services/shopHelp.mjs";
 import {useState,useEffect,useRef} from "react";
@@ -54,14 +54,14 @@ export default function ShopChat({currentId=null,scope=""}){
   <button style={btn} type="button" key={x} onClick={()=>ask(x)}>{x}</button>)}
  </div>
  <div ref={output} aria-live="polite" style={{overflowWrap:"anywhere"}}>
- {q&&<><p data-question="true" style={{textAlign:"right"}}>{help ? (locale==="te"?"మీ ప్రశ్న":"Your question") : q}</p>
+ {q&&<><p data-question="true" style={{textAlign:"right"}}>{help ? (locale==="te"||/[\u0c00-\u0c7f]/u.test(q)?"మీ ప్రశ్న":"Your question") : q}</p>
  {staff ? <p style={{whiteSpace:"pre-line"}}>{staff}</p> : reply ? <section style={{background:"#fff1df",padding:14,borderRadius:14}}>
  <b>{!loading&&!error&&current?.active===true?current.name:BRAND.name}</b>
  <p>{reply}</p>
  {turn.kind==="price"&&!loading&&!error&&current?.stock>=2&&
  <button type="button" style={btn} onClick={()=>ask(locale==="te"?"రెండు అయితే?":"Two")}>{locale==="te"?"రెండు అయితే?":"Two?"}</button>}
  </section> : comparing ? (loading?"లోడ్ అవుతోంది…":error?"ప్రస్తుతం ధరలు అందుబాటులో లేవు.":
- <SilkComparison products={products} locale={locale}/>) : picks ? <section style={{background:"#fff3dd",padding:14,borderRadius:12}}>
+ <SilkComparison key={q} question={q} products={products} locale={/[\u0c00-\u0c7f]/u.test(q)?"te":locale}/>) : picks ? <section style={{background:"#fff3dd",padding:14,borderRadius:12}}>
  <strong>{BRAND.name}</strong>
  <p>{loading?"లోడ్ అవుతోంది…":error?"ప్రస్తుతం వివరాలు అందుబాటులో లేవు.":picks.message}</p>
  {picks.rows.map(p=><Link key={p.id} to={"/product/"+encodeURIComponent(p.id)}
@@ -97,16 +97,16 @@ export default function ShopChat({currentId=null,scope=""}){
  </section>
 }
 
-function SilkComparison({products,locale}){
- const [ids,setIds]=useState(["",""]);
+function SilkComparison({products,locale,question}){
  const rows=candidates(products);
+ const [ids,setIds]=useState(()=>pairIds(rows,question));
  const match=compare(rows,...ids);
  const tr=(te,en)=>/^te/i.test(locale)?te:en;
  const money=n=>(n/100).toLocaleString("en-IN",{style:"currency",currency:"INR"});
  if(rows.length<2)return <p>{tr("పోలికకు కనీసం రెండు చీరలు స్టాక్‌లో ఉండాలి.","At least two available sarees are required.")}</p>;
  const stale=ids.some(id=>id&&!rows.some(p=>p.id===id));
  return <section style={{padding:12,background:"#fff4df",borderRadius:14}}>
- <strong>{tr("రెండు వేర్వేరు చీరలు ఎంచుకోండి","Select two different sarees")}</strong>
+ <strong>{match?tr("స్టాక్‌లో ఉన్న చీరల ధరల పోలిక","Price comparison of available sarees"):tr("రెండు వేర్వేరు చీరలు ఎంచుకోండి","Select two different sarees")}</strong>
  {stale&&<p>{tr("ఒక చీర అందుబాటులో లేదు. మళ్లీ ఎంచుకోండి.","An item is unavailable. Choose again.")}</p>}
  <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:10}}>
  {[0,1].map(i=><div key={i}>

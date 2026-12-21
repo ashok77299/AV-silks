@@ -1,0 +1,11 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {validReview,summary,reviewText} from "../src/services/reviews.mjs";
+const good={stars:5,body:"Nice",status:"approved"};
+for(const stars of [0,6,1.5,"4",null])test("invalid stars "+stars,()=>assert.ok(!validReview({...good,stars})));
+for(const body of [""," ",null,"a".repeat(401)])test("invalid text "+String(body).length,()=>assert.ok(!validReview({...good,body})));
+test("five stars",()=>assert.ok(validReview(good)));
+test("one star",()=>assert.ok(validReview({...good,stars:1})));
+test("no invented rating",()=>assert.equal(summary([]).average,null));
+test("moderated average",()=>assert.equal(summary([good,{...good,stars:4},{...good,status:"pending"},{...good,status:"rejected"}]).average,"4.5"));
+for(const k of ["te","en","hi","ta","kn"])test("review language "+k,()=>assert.equal(reviewText(k+"-IN").filter(Boolean).length,16));

@@ -20,7 +20,11 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
-const auth = getAuth(app);
+// Keep emulator credentials separate from production. Avoid IndexedDB startup on mobile preview.
+import {initializeAuth,browserLocalPersistence,browserPopupRedirectResolver} from "firebase/auth";
+const auth = import.meta.env.VITE_USE_FIREBASE_EMULATORS === "true"
+  ? initializeAuth(app,{persistence:browserLocalPersistence,popupRedirectResolver:browserPopupRedirectResolver})
+  : getAuth(app);
 const db = getFirestore(app);
 
 if (useFirebaseEmulators) {

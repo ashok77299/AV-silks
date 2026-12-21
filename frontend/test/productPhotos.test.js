@@ -1,0 +1,22 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {productPhotos as photos,cartPhoto} from "../src/services/productPhotos.mjs";
+import {cardSource} from "../src/services/mobileText.mjs";
+const p={id:"a",image:" /a.webp ",imageUrl:"/b.webp",images:["/a.webp","/c.webp"]};
+test("gallery deduplication",()=>assert.deepEqual(photos(p),["/a.webp","/b.webp","/c.webp"]));
+test("missing product",()=>assert.deepEqual(photos(null),[]));
+test("invalid data",()=>assert.deepEqual(photos({images:[false,null,1,"  "]}),[]));
+test("nonarray",()=>assert.deepEqual(photos({images:"invalid"}),[]));
+test("card uses gallery",()=>assert.equal(cardSource({images:["/x.webp"]}),"/x.webp"));
+test("consistent photo",()=>assert.equal(cardSource(p),cartPhoto([p],"a")));
+test("removed item",()=>assert.equal(cartPhoto([p],"b"),""));
+test("updated photo",()=>assert.equal(cartPhoto([{...p,image:"/new.webp"}],"a"),"/new.webp"));
+test("no inventory",()=>assert.equal(cartPhoto(undefined,"a"),""));
+const read=f=>fs.readFileSync(new URL("../src/"+f+".jsx",import.meta.url),"utf8");
+for(const page of ["Cart","ProductDetails"])test("local fallback "+page,()=>{
+ const s=read("pages/"+page);
+ assert.match(s,/<ProductPhoto/);
+ assert.doesNotMatch(s,/via\.placeholder\.com|FALLBACK_IMAGE/);
+});
+test("localized broken photo",()=>{const s=read("components/ProductPhoto");assert.match(s,/imageLabel\(locale\)/);assert.match(s,/onError=\{\(\)=>setFailed\(src\)\}/)});

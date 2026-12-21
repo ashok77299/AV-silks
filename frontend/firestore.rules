@@ -31,6 +31,42 @@ service cloud.firestore {
         && resource.data.userId == request.auth.uid;
     }
 
+    match /wishlists/{uid}/items/{pid} {
+      function ownsList() {
+        return hasVerifiedEmail() && request.auth.uid == uid;
+      }
+      allow get, list, delete: if ownsList();
+      allow create: if ownsList()
+        && request.resource.data.keys().hasOnly(["savedAt"])
+        && request.resource.data.savedAt == request.time
+        && get(/databases/$(database)/documents/products/$(pid)).data.active == true;
+      allow update: if false;
+    }
+
+    match /customerProfiles/{uid} {
+      function mine() {
+        return hasVerifiedEmail() && request.auth.uid == uid;
+      }
+      function validField(v,n) {
+        return v is string && v.size() <= n && v == v.trim();
+      }
+      function validProfile() {
+        let d = request.resource.data;
+        let fields = ["name","mobile","street","landmark","city","district","state","pin","updatedAt"];
+        return d.keys().hasOnly(fields) && d.keys().hasAll(fields)
+          && d.updatedAt == request.time
+          && validField(d.name,80) && d.name.size() > 0
+          && (d.mobile == "" || (d.mobile is string && d.mobile.matches("^[6-9][0-9]{9}$")))
+          && validField(d.street,160) && validField(d.landmark,100)
+          && validField(d.city,80) && validField(d.district,80) && validField(d.state,80)
+          && ((d.street == "" && d.landmark == "" && d.city == "" && d.district == "" && d.state == "" && d.pin == "")
+            || (d.street != "" && d.city != "" && d.district != "" && d.state != ""
+              && d.pin is string && d.pin.matches("^[1-9][0-9]{5}$")));
+      }
+      allow get: if mine();
+      allow create, update: if mine() && validProfile();
+    }
+
     match /users/{userId} {
       allow get:
         if hasVerifiedEmail()
@@ -43,11 +79,97 @@ service cloud.firestore {
         if false;
     }
 
-    match /products/{productId} {
-      allow read: if true;
 
-      allow create, update, delete:
-        if false;
+    match /products/{productId} {
+
+      function validPriceUpdate() {
+        let old = resource.data;
+        let next = request.resource.data;
+        let changeId = next.priceChangeId;
+        let historyPath =
+          /databases/$(database)/documents/products/$(productId)/priceHistory/$(changeId);
+
+        return isAdmin()
+          && old.active == true
+          && old.get("salePrice", null) == null
+          && old.price is number
+          && next.price is number
+          && next.price > 0
+          && next.price <= 10000000
+          && next.price != old.price
+          && next.price <= old.get(
+            "originalPrice",
+            old.get("mrp",10000000)
+          )
+          && changeId is string
+          && changeId.matches("^[A-Za-z0-9_-]{20,64}$")
+          && changeId != old.get("priceChangeId","")
+          && next.updatedAt == request.time
+          && next.diff(old).affectedKeys()
+            .hasOnly([
+              "price",
+              "priceChangeId",
+              "updatedAt"
+            ])
+          && !exists(historyPath)
+          && existsAfter(historyPath);
+      }
+
+      allow update: if validPriceUpdate();
+
+      match /priceHistory/{historyId} {
+
+        function validHistory() {
+          let productPath =
+            /databases/$(database)/documents/products/$(productId);
+          let before = get(productPath).data;
+          let after = getAfter(productPath).data;
+          let entry = request.resource.data;
+
+          return isAdmin()
+            && entry.keys().hasOnly([
+              "oldPrice",
+              "newPrice",
+              "changedBy",
+              "changedAt"
+            ])
+            && entry.oldPrice == before.price
+            && entry.newPrice == after.price
+            && before.price != after.price
+            && after.priceChangeId == historyId
+            && entry.changedBy == request.auth.uid
+            && entry.changedAt == request.time;
+        }
+
+        allow read: if isAdmin();
+        allow create: if validHistory();
+        allow update, delete: if false;
+      }
+    }
+
+    match /products/{productId} {
+
+      allow read:
+        if resource.data.active == true
+        || isAdmin();
+
+      allow create: if false;
+
+      allow update:
+        if isAdmin()
+        && resource.data.active == true
+        && request.resource.data.active == false
+        && request.resource.data.deactivatedAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            "active",
+            "deactivatedAt",
+            "updatedAt"
+          ]);
+
+      allow delete: if false;
     }
 
     match /publicProvenance/{publicId} {
@@ -56,6 +178,61 @@ service cloud.firestore {
 
       allow create, update, delete:
         if false;
+    }
+
+    // Only trusted provisioning may issue a key for an order and product.
+    match /products/{pid}/reviewKeys/{key} {
+      allow read: if hasVerifiedEmail() && resource.data.userId == request.auth.uid;
+    }
+
+    match /products/{pid}/reviews/{key} {
+      function grantData() {
+        return get(/databases/$(database)/documents/products/$(pid)/reviewKeys/$(key)).data;
+      }
+      function delivered(g) {
+        let order = get(/databases/$(database)/documents/orders/$(g.orderId)).data;
+        return order.status == "Delivered"
+          && order.userId == g.userId
+          && order.reviewKeys[pid] == key
+          && g.itemIndex is int && g.itemIndex >= 0 && g.itemIndex < order.items.size()
+          && order.items[g.itemIndex].productId == pid
+          && order.items[g.itemIndex].quantity > 0;
+      }
+      function validSubmission(d) {
+        return d.keys().hasOnly(["stars","body","status","createdAt"])
+          && d.createdAt == request.time
+          && d.stars is int && d.stars >= 1 && d.stars <= 5
+          && d.body is string && d.body.size() > 0 && d.body.size() <= 400
+          && d.body == d.body.trim()
+          && d.status == (d.body.lower().matches("(?s).*(@|https?[:]|www[.]|[a-z0-9-]+[.](com|net|org|in|io|co|me|biz|xyz|shop|online|link|site|info|app|ly|ru|uk|example)([^a-z]|$)|[0-9౦-౯०-९೦-೯௦-௯]([ ().+-]*[0-9౦-౯०-९೦-೯௦-௯]){8}|free money|click here|earn cash|buy now|whatsapp|telegram|spam spam|([!]|[?]){7}|(^|[^a-z])(fuck(ing)?|shit|bastard|asshole|bitch)([^a-z]|$)|లంజ|కొడకా|चूतिया|भोसड़ी|புண்டை|தேவடியா|ಸೂಳೆ).*") ? "pending" : "approved");
+      }
+      allow get: if (hasVerifiedEmail() && grantData().userId == request.auth.uid)
+        || isAdmin() || resource.data.status == "approved";
+      allow list: if resource.data.status == "approved" || isAdmin();
+      allow create: if hasVerifiedEmail() && validSubmission(request.resource.data)
+        && grantData().userId == request.auth.uid && delivered(grantData())
+        && get(/databases/$(database)/documents/products/$(pid)).data.active == true;
+      allow update: if isAdmin() && grantData().userId != request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status","history"])
+        && request.resource.data.history == resource.data.get("history",[]).concat([resource.data.status])
+        && ((resource.data.status == "pending" && request.resource.data.status == "rejected")
+          || (resource.data.status == "approved" && request.resource.data.status == "hidden")
+          || (resource.data.status in ["pending","hidden"] && request.resource.data.status == "approved" && delivered(grantData())));
+    }
+
+    match /products/{pid}/reviewReports/{reportId} {
+      function validReport(d) {
+        return d.keys().hasOnly(["key","userId","status","createdAt"])
+          && d.userId == request.auth.uid && d.createdAt == request.time && d.status == "open"
+          && d.key is string && d.key.matches("[a-zA-Z0-9-]+")
+          && reportId == d.key + "_" + request.auth.uid
+          && get(/databases/$(database)/documents/products/$(pid)/reviews/$(d.key)).data.status == "approved"
+          && get(/databases/$(database)/documents/products/$(pid)/reviewKeys/$(d.key)).data.userId != request.auth.uid;
+      }
+      allow create: if hasVerifiedEmail() && !isAdmin() && validReport(request.resource.data);
+      allow read: if isAdmin() || (hasVerifiedEmail() && resource.data.userId == request.auth.uid);
+      allow update: if isAdmin() && resource.data.status == "open" && request.resource.data.status == "closed"
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"]);
     }
 
     match /orders/{orderId} {

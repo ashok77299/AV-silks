@@ -1,3 +1,4 @@
+import {useWish} from "../context/WishContext";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -9,32 +10,23 @@ import {
 } from "react-icons/fa";
 
 import { useCart } from "../context/CartContext";
+import { shopLabels } from "../services/shopLabels.mjs";
+import { useLocale } from "../context/LocaleContext";
 import "./ProductCard.css";
 import { BRAND } from "../config/branding";
 
-const FALLBACK_IMAGE =
-  "data:image/svg+xml;charset=UTF-8," +
-  encodeURIComponent(`
-    <svg xmlns="http://www.w3.org/2000/svg" width="600" height="750" viewBox="0 0 600 750">
-      <rect width="600" height="750" fill="#f7f1ec"/>
-      <rect x="45" y="45" width="510" height="660" rx="24" fill="#fffaf6" stroke="#d7c3b5" stroke-width="4"/>
-      <text x="300" y="330" text-anchor="middle" font-family="Arial, sans-serif" font-size="44" fill="#6b2d2d">
-        ${BRAND.name}
-      </text>
-      <text x="300" y="390" text-anchor="middle" font-family="Arial, sans-serif" font-size="25" fill="#8b6f63">
-        Product image coming soon
-      </text>
-    </svg>
-  `);
+import { cardSource, imageLabel } from "../services/mobileText.mjs";
 
-function getProductImage(product) {
-  const image = product?.image || product?.imageUrl;
-
-  if (typeof image !== "string" || !image.trim()) {
-    return FALLBACK_IMAGE;
-  }
-
-  return image.trim();
+function CardPhoto({src,name,locale}) {
+  const [failed,setFailed]=useState(false);
+  if(!src || failed) return (
+    <div className="av-card-placeholder" role="img" aria-label={name+" · "+imageLabel(locale)}>
+      <strong>{BRAND.name}</strong>
+      <span>{imageLabel(locale)}</span>
+    </div>
+  );
+  return <img src={src} alt={name} loading="lazy" decoding="async"
+    onError={()=>setFailed(true)} className="premium-product-card__image" />;
 }
 
 function getSafePrice(value) {
@@ -42,11 +34,15 @@ function getSafePrice(value) {
   return Number.isFinite(price) && price > 0 ? price : 0;
 }
 
+import {details,purchaseState} from "../services/productState.mjs";
 export default function ProductCard({ product }) {
   const navigate = useNavigate();
-  const { addToCart } = useCart();
+  const { locale } = useLocale();
+  const words = shopLabels(locale);
+  const { addToCart, canUseCart } = useCart();
 
-  const [isWishlisted, setIsWishlisted] = useState(false);
+  const wishes=useWish();
+  const isWishlisted=wishes.ids.has(product?.id);
   const [added, setAdded] = useState(false);
 
   const productName = product?.name?.trim() || `${BRAND.name} Saree`;
@@ -79,46 +75,25 @@ export default function ProductCard({ product }) {
     return 0;
   }, [originalPrice, sellingPrice]);
 
-  const isOutOfStock =
-    Number.isFinite(stock) && stock <= 0;
+  const state=purchaseState(product);
+  const isOutOfStock=state!=="available";
+  const reason=state==="empty"?words.empty:details(locale,product)[state];
 
-  function handleImageError(event) {
-    event.currentTarget.onerror = null;
-    event.currentTarget.src = FALLBACK_IMAGE;
-  }
+  const photo=cardSource(product);
 
   function handleOpenProduct() {
     if (product?.id) {
-      navigate(`/product/${product.id}`);
+      navigate(`/product/${encodeURIComponent(product.id)}`);
     }
   }
 
   function handleWishlist(event) {
     event.stopPropagation();
-    setIsWishlisted((current) => !current);
+    wishes.toggle(product.id);
   }
-
-  async function handleShare(event) {
+  function handleShare(event) {
     event.stopPropagation();
-
-    const shareData = {
-      title: productName,
-      text: `Check out ${productName} at ${BRAND.name}`,
-      url: `${window.location.origin}/product/${product?.id || ""}`
-    };
-
-    try {
-      if (navigator.share) {
-        await navigator.share(shareData);
-      } else {
-        await navigator.clipboard.writeText(shareData.url);
-        alert("Product link copied.");
-      }
-    } catch (error) {
-      if (error?.name !== "AbortError") {
-        console.error("Share failed:", error);
-      }
-    }
+    wishes.share(product);
   }
 
   function handleAddToCart(event) {
@@ -128,6 +103,7 @@ export default function ProductCard({ product }) {
       return;
     }
 
+    if (!canUseCart) { navigate("/login"); return; }
     addToCart(product);
     setAdded(true);
 
@@ -142,25 +118,17 @@ export default function ProductCard({ product }) {
       onClick={handleOpenProduct}
     >
       <div className="premium-product-card__media">
-        <img
-          src={getProductImage(product)}
-          alt={productName}
-          onError={handleImageError}
-          loading="lazy"
-          decoding="async"
-          className="premium-product-card__image"
-        />
-
+        <CardPhoto key={photo} src={photo} name={productName} locale={locale} />
         <div className="premium-product-card__badges">
           {discountPercentage > 0 ? (
             <span className="premium-product-card__badge premium-product-card__badge--discount">
-              {discountPercentage}% OFF
+              {discountPercentage}% {words.off}
             </span>
           ) : null}
 
           {product?.isNew ? (
             <span className="premium-product-card__badge premium-product-card__badge--new">
-              New
+              {words.fresh}
             </span>
           ) : null}
         </div>
@@ -169,11 +137,9 @@ export default function ProductCard({ product }) {
           <button
             type="button"
             onClick={handleWishlist}
-            aria-label={
-              isWishlisted
-                ? "Remove from wishlist"
-                : "Add to wishlist"
-            }
+            aria-pressed={isWishlisted}
+            aria-label={wishes.t[isWishlisted?2:1]}
+            disabled={!product?.id||wishes.busy||wishes.state==="loading"}
           >
             {isWishlisted ? <FaHeart /> : <FaRegHeart />}
           </button>
@@ -181,7 +147,7 @@ export default function ProductCard({ product }) {
           <button
             type="button"
             onClick={handleShare}
-            aria-label="Share product"
+            disabled={!product?.id} aria-label={wishes.t[3]}
           >
             <FaShareAlt />
           </button>
@@ -212,14 +178,14 @@ export default function ProductCard({ product }) {
         <div className="premium-product-card__stock">
           {isOutOfStock ? (
             <span className="premium-product-card__stock--out">
-              Out of stock
+              {reason}
             </span>
           ) : stock !== null && Number.isFinite(stock) ? (
             <span>
-              {stock <= 5 ? `Only ${stock} left` : "In stock"}
+              {stock <= 5 ? words.low(stock) : words.available}
             </span>
           ) : (
-            <span>Available</span>
+            <span>{words.unknown}</span>
           )}
         </div>
 
@@ -243,14 +209,14 @@ export default function ProductCard({ product }) {
               : ""
           }`}
           disabled={!product?.id || isOutOfStock}
-          onClick={handleAddToCart}
+          onClick={handleAddToCart} style={{whiteSpace:"normal",overflowWrap:"anywhere",lineHeight:1.4,height:"auto",padding:"8px 4px"}}
         >
           <FaShoppingBag />
           {isOutOfStock
-            ? "Out of Stock"
+            ? reason
             : added
-              ? "Added"
-              : "Add to Cart"}
+              ? words.added
+              : words.add}
         </button>
       </div>
     </article>

@@ -1,212 +1,101 @@
-import CustomerDashboard from "../components/CustomerDashboard.jsx";
-import {
-  FaCamera,
-  FaEnvelope,
-  FaHeadset,
-  FaIdCard,
-  FaMapMarkerAlt,
-  FaPhone,
-  FaUser
-} from "react-icons/fa";
-
+import { FaEnvelope, FaHeadset, FaIdCard, FaPhone, FaUser } from "react-icons/fa";
 import { BRAND } from "../config/branding";
 import { CONTACT } from "../config/contact";
+import { useLocale } from "../context/LocaleContext";
+import { profileText } from "../services/profileText.mjs";
 
-function Profile({ user }) {
-  const displayName =
-    user?.displayName ||
-    `${BRAND.name} Customer`;
+import { useEffect, useState } from "react";
+import { doc, getDocFromServer, getFirestore, serverTimestamp, setDoc } from "firebase/firestore";
+import { auth } from "../firebase";
+import { clean, copy, invalid, keys, limits } from "../services/customerDetails.mjs";
+import { FaMapMarkerAlt } from "react-icons/fa";
 
-  const phoneNumber =
-    user?.phoneNumber;
-
-  const email =
-    user?.email ||
-    "Email not added";
-
+function Profile({user}){
+  return user?.uid ? <Account key={user.uid} user={user} /> : null;
+}
+const action={padding:"12px 18px",minHeight:46,borderRadius:12,background:"#762923",color:"white",fontWeight:700,border:0,fontSize:"1rem"};
+function Account({ user }) {
+  const [saved,setSaved]=useState(null);
+  const [draft,setDraft]=useState(null);
+  const [phase,setPhase]=useState("load");
+  const [bad,setBad]=useState("");
+  const [retry,setRetry]=useState(0);
+  const uid=user.uid;
+  useEffect(()=>{
+    let active=true;
+    async function load(){
+      try {
+        const snap=await getDocFromServer(doc(getFirestore(auth.app),"customerProfiles",uid));
+        if(!active)return;
+        setSaved(clean(snap.exists()?snap.data():{name:user.displayName,mobile:user.phoneNumber?.replace(/^\+91/,"")}));
+        setPhase("ready");
+      }catch{if(active)setPhase("error")}
+    }
+    load();
+    return ()=>{active=false};
+  },[uid,retry,user.displayName,user.phoneNumber]);
+  async function save(e){
+    e.preventDefault();
+    if(phase==="busy")return;
+    const data=clean(draft);
+    const field=invalid(data);
+    setBad(field||"");
+    if(field){e.currentTarget.elements.namedItem(field)?.focus();return}
+    setPhase("busy");
+    try{
+      if(auth.currentUser?.uid!==uid)throw Error();
+      await setDoc(doc(getFirestore(auth.app),"customerProfiles",uid),{...data,updatedAt:serverTimestamp()});
+      setSaved(data);setDraft(null);setPhase("done");
+    }catch{setPhase("failed")}
+  }
+  const { locale } = useLocale();
+  const t=copy(locale);
+  const busy=phase==="busy";
+  const text = profileText(locale, BRAND.name, saved?.name || user?.displayName, CONTACT);
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        padding: "32px 0 72px",
-        background: "var(--color-cream-50)"
-      }}
-    >
-      <div
-        className="container"
-        style={{
-          maxWidth: "760px"
-        }}
-      >
-        <header
-          style={{
-            textAlign: "center",
-            marginBottom: "26px"
-          }}
-        >
-          <p className="section__eyebrow">
-            Your Account
-          </p>
-
-          <h1 style={{ marginBottom: "8px" }}>
-            My Profile
-          </h1>
-
-          <p
-            style={{
-              margin: 0,
-              color: "var(--color-text-secondary)"
-            }}
-          >
-            మీ account మరియు customer వివరాలను
-            ఇక్కడ చూడవచ్చు.
-          </p>
+    <main style={{ minHeight: "100vh", padding: "24px 0 64px", background: "var(--color-cream-50)" }}>
+      <div className="container" style={{ maxWidth: 760 }}>
+        <header style={{ textAlign: "center", marginBottom: 22 }}>
+          <p className="section__eyebrow">{text.account}</p>
+          <h1 style={{ marginBottom: 8 }}>{text.title}</h1>
+          <p style={{ color: "var(--color-text-secondary)" }}>{text.description}</p>
         </header>
-        <CustomerDashboard />
-
-        <section
-          className="card"
-          style={{
-            padding: "24px",
-            display: "grid",
-            gap: "22px"
-          }}
-        >
-          <div
-            style={{
-              display: "grid",
-              justifyItems: "center",
-              gap: "12px"
-            }}
-          >
-            <div
-              style={{
-                width: "96px",
-                height: "96px",
-                borderRadius: "50%",
-                display: "grid",
-                placeItems: "center",
-                background: "var(--color-gold-100)",
-                color: "var(--color-wine-800)",
-                fontSize: "36px",
-                position: "relative"
-              }}
-            >
-              <FaUser />
-
-              <button
-                type="button"
-                aria-label="Add profile photo"
-                style={{
-                  position: "absolute",
-                  right: "-4px",
-                  bottom: "2px",
-                  width: "34px",
-                  height: "34px",
-                  borderRadius: "50%",
-                  border: "2px solid white",
-                  display: "grid",
-                  placeItems: "center",
-                  background: "var(--color-wine-800)",
-                  color: "white"
-                }}
-              >
-                <FaCamera size={14} />
-              </button>
+        <section className="card" style={{ padding: 16, display: "grid", gap: 14, overflowWrap:"anywhere" }}>
+          <div style={{ display:"flex", alignItems:"center", gap:14 }}>
+            <div style={{ display:"grid", placeItems:"center", flex:"0 0 58px", height:58, borderRadius:"50%", background:"var(--color-gold-100)", color:"var(--color-wine-800)" }}>
+              <FaUser size={24} />
             </div>
-
-            <div style={{ textAlign: "center" }}>
-              <h2 style={{ marginBottom: "4px" }}>
-                {displayName}
-              </h2>
-
-              <small
-                style={{
-                  color: "var(--color-text-secondary)"
-                }}
-              >
-                {BRAND.name} Customer
-              </small>
-            </div>
+            <h2 dir="auto" style={{ margin:0, fontSize:"1.3rem" }}><bdi>{text.displayName}</bdi></h2>
           </div>
-
-          <div
-            style={{
-              display: "grid",
-              gap: "14px"
-            }}
-          >
-            {phoneNumber && (
-              <ProfileRow
-                icon={<FaPhone />}
-                label="Phone Number"
-                value={phoneNumber}
-              />
-            )}
-
-            <ProfileRow
-              icon={<FaEnvelope />}
-              label="Email"
-              value={email}
-            />
-
-            <ProfileRow
-              icon={<FaIdCard />}
-              label="Customer ID"
-              value={user?.uid || "Not available"}
-            />
-
-            <ProfileRow
-              icon={<FaMapMarkerAlt />}
-              label="Default Address"
-              value="No saved address yet"
-            />
-
-            <ProfileRow
-              icon={<FaHeadset />}
-              label="Support Phone"
-              value={CONTACT.phone}
-            />
-
-            <ProfileRow
-              icon={<FaEnvelope />}
-              label="Support Email"
-              value={CONTACT.email}
-            />
-          </div>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns:
-                "repeat(auto-fit, minmax(180px, 1fr))",
-              gap: "12px"
-            }}
-          >
-            <button
-              type="button"
-              className="btn btn--primary"
-              onClick={() =>
-                alert(
-                  "Edit Profile feature తదుపరి stepలో add చేస్తాం."
-                )
-              }
-            >
-              Edit Profile
-            </button>
-
-            <button
-              type="button"
-              className="btn btn--ghost"
-              onClick={() =>
-                alert(
-                  "Manage Addresses feature తదుపరి stepలో add చేస్తాం."
-                )
-              }
-            >
-              Manage Addresses
-            </button>
-          </div>
+          {phase==="load" && <p role="status">{t[13]}</p>}
+          {phase==="error" && <><p role="alert">{t[14]}</p><button style={action} onClick={()=>{setPhase("load");setRetry(n=>n+1)}}>{t[15]}</button></>}
+          {saved && !draft && <>
+            <ProfileRow icon={<FaPhone />} label={text.phone} value={saved.mobile?"+91 "+saved.mobile:t[9]} />
+            <ProfileRow icon={<FaMapMarkerAlt />} label={t[8]} value={keys.slice(2).map(k=>saved[k]).filter(Boolean).join(", ")||t[9]} />
+            {phase==="done" && <span role="status">{t[17]}</span>}
+            <button style={action} onClick={()=>{setPhase("ready");setDraft(saved)}}>{t[10]}</button>
+          </>}
+          {draft && <form onSubmit={save} style={{display:"grid",gap:14,minWidth:0}}>
+            <p>{t[19]}</p>
+            {keys.map((k,i)=><div key={k}>
+              {i===2 && <h3>{t[8]}</h3>}
+              <label>{t[i]}{!i?" *":""}
+                <input name={k} required={!i} maxLength={limits[i]} disabled={busy}
+                  autoComplete={["name","tel-national","address-line1","address-line2","address-level2","off","address-level1","postal-code"][i]}
+                  inputMode={i===1||i===7?"numeric":"text"} value={draft[k]} aria-invalid={bad===k}
+                  onChange={e=>{setDraft({...draft,[k]:e.target.value});setBad("");setPhase("ready")}}
+                  style={{width:"100%",minWidth:0,boxSizing:"border-box",padding:12,fontSize:16,border:"1px solid #ad9b88",borderRadius:10,marginTop:5}} />
+              </label>
+              {bad===k && <p role="alert">{t[18]} · {t[i]}</p>}
+            </div>)}
+            {phase==="failed" && <p role="alert">{t[16]}</p>}
+            <button style={action} disabled={busy}>{busy?t[11]+"…":t[11]}</button>
+            <button type="button" disabled={busy} style={{...action,background:"#f8efdd",color:"#532222"}} onClick={()=>{setBad("");setDraft(null);setPhase("ready")}}>{t[12]}</button>
+          </form>}
+          {user?.email && <ProfileRow icon={<FaEnvelope />} label={text.email} value={user.email} />}
+          {user?.uid && <ProfileRow icon={<FaIdCard />} label={text.id} value={user.uid} />}
+          {text.number && <ProfileRow icon={<FaHeadset />} label={text.supportPhone} value={text.number} />}
+          {text.address && <ProfileRow icon={<FaEnvelope />} label={text.supportEmail} value={text.address} />}
         </section>
       </div>
     </main>

@@ -1,3 +1,5 @@
+import {WishProvider} from "./context/WishContext";
+import Wishlist from "./pages/Wishlist";
 import AdminDashboard from "./pages/AdminDashboard.jsx";
 import OwnerDashboard from "./pages/OwnerDashboard.jsx";
 import FloatingChat from "./components/FloatingChat.jsx";
@@ -58,6 +60,36 @@ return <Navigate to={target} replace />;
 return children;
 }
 
+import {signOut} from "firebase/auth";
+import {useLocale} from "./context/LocaleContext";
+import {endSession,safeCode,sessionText} from "./services/sessionRecovery.mjs";
+
+function SessionRecovery(){
+  const {locale}=useLocale();
+  const words=sessionText(locale);
+  const [slow,show]=useState(false);
+  const [busy,lock]=useState(false);
+  const [error,fail]=useState("");
+  useEffect(()=>{
+    const timer=setTimeout(()=>show(true),12000);
+    return ()=>clearTimeout(timer);
+  },[]);
+  async function leave(){
+    if(busy)return;
+    lock(true);
+    try{await endSession(auth,signOut,window)}
+    catch(e){fail(safeCode(e));lock(false);return}
+    window.location.replace("/login");
+  }
+  if(!slow)return <p role="status" style={{marginTop:8}}>Loading...</p>;
+  const style={minHeight:46,padding:"8px 15px",margin:5,borderRadius:10,border:0,background:"#702222",color:"white"};
+  return <div style={{padding:16}}>
+    <p role="alert">{error?words[3]+" ("+error+")":words[0]}</p>
+    <button style={style} disabled={busy} onClick={()=>window.location.reload()}>{words[1]}</button>
+    <button style={style} disabled={busy} onClick={leave}>{words[2]}</button>
+  </div>;
+}
+
 function App() {
   const [{ user, trustedSession, pendingEmail, authLoading }, setAccount] =
     useState({ user: null, trustedSession: null, pendingEmail: null, authLoading: true });
@@ -79,7 +111,7 @@ function App() {
       <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "var(--color-cream-50)", color: "var(--color-wine-800)", fontFamily: "var(--font-family-body)" }}>
         <div style={{ textAlign: "center" }}>
           <strong style={{ fontSize: "20px" }}>{BRAND.name}</strong>
-          <p style={{ marginTop: "8px" }}>Loading...</p>
+          <SessionRecovery />
         </div>
       </div>
     );
@@ -88,9 +120,12 @@ function App() {
   return (
     <OrderProvider user={user} trustedSession={trustedSession}>
       <ProductProvider>
-        <CartProvider>
+        <CartProvider key={user?.uid || null} user={user}>
           <Router>
-            <Navbar user={user} trustedSession={trustedSession} />
+            <WishProvider key={user?.uid || null} uid={user?.uid}>
+            <Navbar user={user} trustedSession={trustedSession}>
+              <FloatingChat accountId={user?.uid} user={user} session={trustedSession} />
+            </Navbar>
             <Suspense
               fallback={
                 <div
@@ -107,14 +142,15 @@ function App() {
             >
               <Routes>
                 <Route path="/" element={<Home />} />
-              <Route path="/product/:id" element={<ProductDetails />} />
+              <Route path="/product/:id" element={<ProductDetails user={user} role={trustedSession?.role} />} />
               <Route path="/products" element={<Products />} />
-              <Route path="/cart" element={<Cart />} />
+              <Route path="/wishlist" element={<RequireAuth user={user}><Wishlist /></RequireAuth>} />
+              <Route path="/cart" element={<RequireAuth user={user}><Cart /></RequireAuth>} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/provenance/:publicId" element={<PublicProvenance />} />
               <Route path="/login" element={user ? <Navigate to={dashboardDestination(user,trustedSession)} replace /> : <Login key={pendingEmail?.uid || "guest"} pendingUser={pendingEmail} onVerified={u => observer.current?.sync(u)} />} />
               <Route path="/checkout" element={FEATURES.checkout ? (<RequireAuth user={user}><Checkout /></RequireAuth>) : <Navigate to="/cart" replace />} />
-              <Route path="/orders" element={<RequireAuth user={user}><MyOrders /></RequireAuth>} />
+              <Route path="/orders" element={<RequireAuth user={user}><MyOrders user={user} /></RequireAuth>} />
               <Route path="/orders/:id" element={<RequireAuth user={user}><OrderDetails /></RequireAuth>} />
               <Route path="/profile" element={<RequireAuth user={user}><Profile user={user} /></RequireAuth>} />
               <Route path="/settings" element={<RequireAuth user={user}><Settings /></RequireAuth>} />
@@ -153,7 +189,7 @@ trustedSession={trustedSession}/>
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>
-            <FloatingChat accountId={user?.uid} user={user} session={trustedSession} />
+            </WishProvider>
           </Router>
         </CartProvider>
       </ProductProvider>

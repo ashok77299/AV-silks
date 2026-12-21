@@ -1,3 +1,4 @@
+import "./ProductCard.css";
 import {
   useEffect,
   useMemo,
@@ -346,8 +347,8 @@ function SearchAI({
         style={{
           display: "flex",
           alignItems: "center",
-          gap: "10px",
-          padding: "10px 12px",
+          gap: "4px",
+          padding: "10px 8px",
           border:
             "1px solid var(--color-border-light)",
           borderRadius:
@@ -358,6 +359,8 @@ function SearchAI({
             "var(--shadow-sm)"
         }}
       >
+        <div className="av-search-field">
+          {!query && <span aria-hidden="true">{t("search.placeholder")}</span>}
         <input
           type="search"
           value={query}
@@ -373,7 +376,7 @@ function SearchAI({
             "search.aria"
           )}
           style={{
-            flex: 1,
+            width: "100%",
             minWidth: 0,
             border: "none",
             outline: "none",
@@ -387,6 +390,7 @@ function SearchAI({
               "var(--font-size-md)"
           }}
         />
+        </div>
 
         {query && (
           <button

@@ -9,7 +9,8 @@ import {
 import { BRAND } from "../config/branding";
 
 const CartContext = createContext(null);
-const STORAGE_KEY = "avsilks_cart";
+import {cartKey,readCart,saveCart} from "../services/cartAccount.mjs";
+import {auth} from "../firebase";
 
 export function useCart() {
   const context = useContext(CartContext);
@@ -19,18 +20,6 @@ export function useCart() {
   }
 
   return context;
-}
-
-function readStoredCart() {
-  try {
-    const savedCart = localStorage.getItem(STORAGE_KEY);
-    const parsedCart = savedCart ? JSON.parse(savedCart) : [];
-
-    return Array.isArray(parsedCart) ? parsedCart : [];
-  } catch (error) {
-    console.warn("Unable to read saved cart:", error);
-    return [];
-  }
 }
 
 function normalizeProduct(product) {
@@ -50,19 +39,17 @@ function normalizeProduct(product) {
   };
 }
 
-export function CartProvider({ children }) {
+export function CartProvider({ children, user }) {
   const {products:liveProducts}=useProducts();
-  const [cart, setCart] = useState(readStoredCart);
+  const key = cartKey(auth.app.options.projectId, BRAND.name, user);
+  const [cart, setCart] = useState(() => readCart(key));
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
-    } catch (error) {
-      console.warn("Unable to save cart:", error);
-    }
-  }, [cart]);
+    if (key && !saveCart(key,cart)) console.warn("Cart storage unavailable");
+  }, [key,cart]);
 
   function addToCart(product, quantity = 1) {
+    if (!key) return;
     if (!product?.id) {
       return;
     }
@@ -219,6 +206,7 @@ export function CartProvider({ children }) {
   );
 
   const value = {
+    canUseCart: Boolean(key),
     cart,
     cartCount,
     subtotal,

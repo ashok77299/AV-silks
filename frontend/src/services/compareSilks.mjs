@@ -1,4 +1,19 @@
+const kanchi=/కాంచీపురం|కంచిపురం|కాంచిపురం|kanchipuram|kancheepuram/i;
+const dharma=/ధర్మవరం|dharmavaram/i;
+export function namedPair(q){
+ const t=String(q||"").slice(0,120);
+ return kanchi.test(t)&&dharma.test(t)&&/తేడా|పోల్చ|పోలిక|compare|difference|\bvs\b/i.test(t);
+}
+export function pairIds(rows,q){
+ if(!namedPair(q))return ["",""];
+ const ids=[kanchi,dharma].map(re=>{
+  const matches=rows.filter(r=>re.test(r.category+" "+r.name));
+  return matches.length===1?matches[0].id:"";
+ });
+ return ids[0]&&ids[0]===ids[1]?["",""]:ids;
+}
 export function wantsComparison(query){
+ if(namedPair(query))return true;
  return /^(?:పోలిక|పోల్చండి|(?:రెండు )?చీరలు పోల్చండి|compare(?: (?:two )?sarees?)?)[.!?]*$/i.test(String(query).trim());
 }
 function paise(n){

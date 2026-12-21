@@ -1,3 +1,4 @@
+import { bounded } from "./sessionRecovery.mjs";
 import { verifiedToken } from "./accountAccess.js";
 
 // React navigation only. Protected endpoints must enforce their own policy.
@@ -41,7 +42,7 @@ export function observeAccount(auth, subscribe, fetchSession, publish, allowPhon
     }
     let session = null;
     try {
-      session = await fetchSession(user);
+      session = await bounded(()=>fetchSession(user),9000);
     } catch {
       // Never retain an old administrative role when a lookup fails.
     }

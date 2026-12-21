@@ -360,3 +360,26 @@
 .nav-drawer__login-button {
   flex-shrink: 0;
 }
+
+.site-header__chat {
+  display:inline-flex; align-items:center; justify-content:center;
+  gap:6px; min-width:44px; min-height:44px; padding:0 10px;
+  border:0; border-radius:24px; color:white; background:#641633; cursor:pointer;
+}
+.site-header__chat span {display:none}
+.site-header__brand-text strong {overflow-wrap:anywhere}
+@media (min-width:1100px) {
+  .site-header__chat span {display:inline}
+}
+@media (max-width:900px) {
+  .site-header__desktop-nav {display:none}
+}
+@media (max-width:400px) {
+  .site-header__inner {gap:4px}
+  .site-header__actions {gap:0}
+  .site-header__logo {width:30px;height:30px}
+  .site-header__brand {gap:4px}
+}
+@media (max-width:340px) {
+  .site-header__brand .site-header__logo {display:none}
+}

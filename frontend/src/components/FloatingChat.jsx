@@ -14,6 +14,8 @@ export default function FloatingChat({accountId,user,session}){
  const location=useLocation();
  const scope=scopeFor(user,session,location.pathname);
  const match=useMatch("/product/:id");
+ const login=useMatch("/login");
+ if(login) return null;
  const currentId=match?.params.id??null;
  return <Panel key={JSON.stringify([location.key,location.pathname,accountId??null,scope,BRAND.name])}
    currentId={currentId} scope={scope}/>;
@@ -39,13 +41,10 @@ function Panel({currentId,scope}){
  <button type="button" ref={trigger} onClick={launch}
   aria-label={title} aria-haspopup="dialog" aria-expanded={open}
   aria-controls="shop-chat-dialog"
-  style={{position:"fixed",right:14,bottom:"calc(104px + env(safe-area-inset-bottom, 0px))",
-    zIndex:900,minHeight:48,padding:"10px 16px",borderRadius:28,
-    background:"#641633",color:"#fff",border:"1px solid #f2d394",
-    boxShadow:"0 4px 16px #38102738",cursor:"pointer",display:"flex",gap:8,alignItems:"center"}}>
+  className="site-header__chat" title={title}>
   <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
    <path d="M6 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-8l-5 4Z M6 9h12 M6 13h8"/>
-  </svg>{chat}
+  </svg><span>{chat}</span>
  </button>
  <dialog id="shop-chat-dialog" ref={dialog} aria-labelledby="shop-chat-heading"
    onClose={dismiss} onClick={e=>{if(e.target===e.currentTarget)dialog.current.close()}}

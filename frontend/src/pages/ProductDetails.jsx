@@ -1,4 +1,7 @@
-import {stockStatus} from "../services/productReply.mjs";
+import {useWish} from "../context/WishContext";
+import { shopLabels } from "../services/shopLabels.mjs";
+import { details, money, purchaseState } from "../services/productState.mjs";
+import { FEATURES } from "../config/features.js";
 import {discount} from "../services/priceDiscount.mjs";
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -7,19 +10,54 @@ import { useCart } from '../context/CartContext';
 import { useLocale } from '../context/LocaleContext';
 import ProductCard from '../components/ProductCard';
 import { getRuleBasedRecommendations } from '../services/recommendations';
-import { FaArrowLeft, FaStar, FaStarHalfAlt, FaShieldAlt, FaTruck } from 'react-icons/fa';
+import { FaArrowLeft } from 'react-icons/fa';
 
-function ProductDetails() {
+import ProductPhoto from "../components/ProductPhoto.jsx";
+import { productPhotos } from "../services/productPhotos.mjs";
+
+import ProductReviews from "../components/ProductReviews.jsx";
+
+function ProductDetails({user,role}) {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { products } = useProducts();
-  const { addToCart } = useCart();
+  const { products,loading,error } = useProducts();
+  const { addToCart, canUseCart } = useCart();
   const { locale, t } = useLocale();
+  const words = shopLabels(locale);
 
   const product = products.find(
     (item) => String(item.id) === String(id)
   );
 
+
+
+  // Start each new product at its gallery, before the browser paints it.
+  // A live stock update, cart update or review must not interrupt reading.
+  const openedProductId = React.useRef(null);
+  const productReady = Boolean(product);
+  React.useLayoutEffect(() => {
+    if (!productReady || openedProductId.current === id) return;
+    openedProductId.current = id;
+    window.scrollTo({top:0,left:0,behavior:"instant"});
+  }, [id,productReady]);
+
+  const wishes=useWish();
+  const saved=wishes.ids.has(id);
+  const labels=details(locale,product);
+  const state=purchaseState(product,loading,error);
+  const blocked=state!=="available";
+  const status=state==="empty"?words.empty:blocked?labels[state]:
+    product.stock<=5?words.low(product.stock):words.available+" · "+product.stock;
+  function add(){
+    if(blocked)return;
+    return canUseCart ? addToCart(product) : navigate("/login");
+  }
+  function proceed(){
+    if(blocked)return;
+    if(!canUseCart)return navigate("/login");
+    if(FEATURES.checkout)return navigate("/checkout",{state:{product}});
+    navigate("/cart");
+  }
 
   const actualMRP=Number(
     product?.originalPrice||
@@ -54,24 +92,7 @@ function ProductDetails() {
       ]
     );
 
-  const productImages = useMemo(() => {
-    if (!product) {
-      return [];
-    }
-
-    const galleryImages = Array.isArray(product.images)
-      ? product.images
-      : [];
-
-    return [
-      ...new Set(
-        [
-          product.image,
-          ...galleryImages
-        ].filter(Boolean)
-      )
-    ];
-  }, [product]);
+  const productImages = useMemo(()=>productPhotos(product),[product]);
 
   const [selectedImage, setSelectedImage] =
     useState("");
@@ -88,8 +109,10 @@ function ProductDetails() {
 
   useEffect(() => {
     setSelectedImage(productImages[0] || "");
+    setIsZoomOpen(false);
   }, [productImages]);
 
+  const activePhoto=productImages.includes(selectedImage)?selectedImage:(productImages[0]||"");
   if (!product) {
     return (
       <div
@@ -98,17 +121,17 @@ function ProductDetails() {
           textAlign: "center"
         }}
       >
-        చీర వివరాలు దొరకలేదు.
+        {loading?labels.loading:labels.absent}
       </div>
     );
   }
 
   return (
-    <div style={{ background: "#f4f6f8", minHeight: "100vh", paddingBottom: "80px" }}>
+    <div style={{ background: "#f4f6f8", minHeight: "100vh", paddingBottom: "calc(128px + env(safe-area-inset-bottom))" }}>
       {/* Top Header */}
       <div style={{ background: "white", padding: "15px 20px", display: "flex", alignItems: "center", gap: "15px", position: "sticky", top: 0, zIndex: 100, boxShadow: "0 2px 5px rgba(0,0,0,0.05)" }}>
-        <FaArrowLeft size={20} color="#4a1c1c" onClick={() => navigate(-1)} style={{ cursor: "pointer" }} />
-        <h3 style={{ margin: 0, color: "#4a1c1c", fontSize: "18px" }}>Product Details</h3>
+        <button type="button" aria-label={labels.back} onClick={()=>navigate(-1)} style={{border:0,background:"transparent",minWidth:44,minHeight:44}}><FaArrowLeft size={20} color="#4a1c1c" /></button>
+        <h3 style={{ margin: 0, color: "#4a1c1c", fontSize: "18px" }}>{labels.title}</h3>
       </div>
 
       {/* Product Image Gallery */}
@@ -144,32 +167,13 @@ function ProductDetails() {
                 zIndex: 10
               }}
             >
-              {currentDiscount}% OFF
+              {currentDiscount}% {words.off}
             </span>
           )}
 
-          <img
-            src={
-              selectedImage ||
-              product.image ||
-              "https://via.placeholder.com/400x500?text=No+Image"
-            }
-            alt={product.name}
-            loading="eager"
-            decoding="async"
-            onClick={() => setIsZoomOpen(true)}
-            style={{
-              width: "100%",
-              height: "100%",
-              objectFit: "contain",
-              background: "#fff",
-              cursor: "zoom-in"
-            }}
-            onError={(event) => {
-              event.currentTarget.src =
-                "https://via.placeholder.com/400x500?text=No+Image";
-            }}
-          />
+          <ProductPhoto key={activePhoto} src={activePhoto} alt={product.name}
+            loading="eager" onClick={()=>setIsZoomOpen(true)}
+            style={{width:"100%",height:"100%",objectFit:"contain",background:"#fff",cursor:"zoom-in"}} />
         </div>
 
         {productImages.length > 1 && (
@@ -202,7 +206,7 @@ function ProductDetails() {
                   background: "#fff"
                 }}
               >
-                <img
+                <ProductPhoto
                   src={imageUrl}
                   alt={`${product.name} ${index + 1}`}
                   loading="lazy"
@@ -221,35 +225,22 @@ function ProductDetails() {
 
       {/* Product Info */}
       <div style={{ padding: "20px", background: "white", marginTop: "10px", borderRadius: "15px 15px 0 0", boxShadow: "0 -5px 10px rgba(0,0,0,0.02)" }}>
-        <h2 style={{ margin: "0 0 10px 0", color: "#333", fontSize: "22px" }}>{product.name}</h2>
-        
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "15px" }}>
-          <div style={{ color: "#f39c12", display: "flex", fontSize: "14px" }}><FaStar /><FaStar /><FaStar /><FaStar /><FaStarHalfAlt /></div>
-          <span style={{ color: "#27ae60", fontSize: "13px", fontWeight: "bold" }}>124 Reviews</span>
+        <h2 style={{marginBottom:10,overflowWrap:"anywhere",fontSize:22}}>{product.name}</h2>
+        <div style={{display:"flex",alignItems:"baseline",gap:12,flexWrap:"wrap",marginBottom:12}}>
+          <strong style={{color:"#4a1c1c",fontSize:26}}>{state==="noPrice"?labels.noPrice:money(sellingPrice)}</strong>
+          {state!=="noPrice" && currentDiscount>0 && <del>{money(actualMRP)}</del>}
         </div>
-
-        <div style={{ display: "flex", alignItems: "baseline", gap: "10px", marginBottom: "20px" }}>
-          <span style={{ color: "#4a1c1c", fontSize: "28px", fontWeight: "900" }}>₹{sellingPrice}</span>
-          {currentDiscount > 0 && <span style={{ color: "#999", textDecoration: "line-through", fontSize: "16px" }}>₹{actualMRP}</span>}
+        <p role="status" style={{color:blocked?"#99251f":"#155a43",fontWeight:700,marginBottom:16}}>{status}</p>
+        <div className="av-wish-actions">
+          <button type="button" disabled={wishes.busy||wishes.state==="loading"} aria-pressed={saved} onClick={()=>wishes.toggle(id)}>{saved?"♥ ":"♡ "}{wishes.t[saved?2:1]}</button>
+          <button type="button" onClick={()=>wishes.share(product)}>{wishes.t[3]}</button>
         </div>
-
-        {/* Description */}
-        <h4 style={{ margin: "0 0 10px 0", color: "#444" }}>Product Description:</h4>
-        <p style={{ color: "#666", fontSize: "14px", lineHeight: "1.6", margin: "0 0 20px 0" }}>
-          {product.desc || "ఈ చీర అత్యుత్తమ నాణ్యతతో, సాంప్రదాయ పద్ధతిలో నేయబడింది. వివాహాలు మరియు పండుగలకు ఇది సరైన ఎంపిక. దీని ఫాబ్రిక్ చాలా స్మూత్ గా మరియు కంఫర్టబుల్ గా ఉంటుంది."}
-        </p>
-
-        {/* Features */}
-        <div style={{ display: "flex", gap: "20px", marginBottom: "20px", borderTop: "1px solid #eee", borderBottom: "1px solid #eee", padding: "15px 0" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "#555", fontSize: "13px", fontWeight: "bold" }}><FaShieldAlt color="#4a1c1c" size={18}/> 100% Original</div>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "#555", fontSize: "13px", fontWeight: "bold" }}><FaTruck color="#4a1c1c" size={18}/> Free Delivery</div>
-        </div>
-
-        <div style={{ color: stockStatus(product.stock) === "available" ? "green" : "red", fontWeight: "bold", fontSize: "15px" }}>
-          {stockStatus(product.stock)==="unknown"?"—":product.stock}
-        </div>
+        <h3 style={{fontSize:18,marginBottom:6}}>{labels.about}</h3>
+        <p dir="auto" style={{lineHeight:1.65,overflowWrap:"anywhere"}}>{labels.description}</p>
       </div>
 
+      <ProductReviews key={JSON.stringify([id,user?.uid,role])} pid={id} uid={user?.uid}
+        admin={role==="admin"||role==="owner"} locale={locale} />
 
       {recommendations.length > 0 && (
         <section
@@ -277,7 +268,7 @@ function ProductDetails() {
             style={{
               display: "grid",
               gridTemplateColumns:
-                "repeat(auto-fit, minmax(210px, 1fr))",
+                "repeat(auto-fit, minmax(min(210px,100%), 1fr))",
               gap: "16px"
             }}
           >
@@ -299,7 +290,7 @@ function ProductDetails() {
         </section>
       )}
 
-      {isZoomOpen && (
+      {isZoomOpen && activePhoto && (
         <div
           role="button"
           tabIndex={0}
@@ -330,7 +321,7 @@ function ProductDetails() {
               event.stopPropagation();
               setIsZoomOpen(false);
             }}
-            aria-label="Close image zoom"
+            aria-label={labels.close}
             style={{
               position: "absolute",
               top: "18px",
@@ -349,14 +340,7 @@ function ProductDetails() {
             ×
           </button>
 
-          <img
-            src={
-              selectedImage ||
-              product.image ||
-              "https://via.placeholder.com/400x500?text=No+Image"
-            }
-            alt={`${product.name} zoom`}
-            decoding="async"
+          <ProductPhoto src={activePhoto} alt={product.name} loading="eager"
             onClick={(event) => event.stopPropagation()}
             style={{
               width: "100%",
@@ -369,10 +353,9 @@ function ProductDetails() {
         </div>
       )}
 
-      {/* Fixed Bottom Buttons */}
-      <div style={{ position: "fixed", bottom: 0, left: 0, width: "100%", background: "white", padding: "15px", display: "flex", gap: "15px", boxShadow: "0 -2px 10px rgba(0,0,0,0.1)", zIndex: 100 }}>
-        <button onClick={() => addToCart(product)} style={{ flex: 1, background: "#fcf9f2", color: "#4a1c1c", border: "2px solid #4a1c1c", padding: "15px", borderRadius: "8px", fontWeight: "bold", fontSize: "16px", cursor: "pointer" }}>Add to Cart</button>
-        <button onClick={() => navigate('/checkout', { state: { product } })} style={{ flex: 1, background: "#4a1c1c", color: "white", border: "none", padding: "15px", borderRadius: "8px", fontWeight: "bold", fontSize: "16px", cursor: "pointer" }}>Buy Now</button>
+      <div style={{position:"fixed",inset:"auto 0 0",display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:10,padding:"12px 12px calc(12px + env(safe-area-inset-bottom))",background:"#fff",boxShadow:"0 -2px 12px #0001",zIndex:100}}>
+        <button type="button" disabled={blocked} onClick={add} style={{borderRadius:12,border:"1px solid #742323",padding:10,minHeight:48,background:blocked?"#eee9e4":"#fff9f0",color:blocked?"#625954":"#61201d",fontWeight:700,overflowWrap:"anywhere"}}>{words.add}</button>
+        <button type="button" disabled={blocked} onClick={proceed} style={{borderRadius:12,border:0,padding:10,minHeight:48,background:blocked?"#eee9e4":"#742323",color:blocked?"#625954":"white",fontWeight:700,overflowWrap:"anywhere"}}>{FEATURES.checkout?words.buy:labels.cart}</button>
       </div>
     </div>
   );

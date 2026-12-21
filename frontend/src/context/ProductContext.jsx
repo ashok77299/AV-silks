@@ -119,22 +119,8 @@ export function ProductProvider({ children }) {
       }
     );
 
-    function handleVisibilityChange() {
-      if (document.visibilityState === "visible") {
-        setLoading(true);
-      }
-    }
-
-    document.addEventListener(
-      "visibilitychange",
-      handleVisibilityChange
-    );
-
+    // The active listener owns the loading state, even across tab switches.
     return () => {
-      document.removeEventListener(
-        "visibilitychange",
-        handleVisibilityChange
-      );
       unsubscribe();
     };
   }, []);

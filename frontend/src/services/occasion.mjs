@@ -18,7 +18,7 @@ export function occasion(products,text,locale="te",topic=null){
  if(filters.impossible||/[0-9౦-౯]/.test(terms)||max===0||/[-−]\s*₹?\s*\d/.test(q)){
    return none(say("ధరను ‘పెళ్లి ₹5000 లోపు’ లాగా చెప్పండి.","Try a budget such as wedding under 5000."));
  }
- terms=terms.replace(/పెళ్లి(కి)?|పెళ్ళి(కి)?|వివాహానికి|వివాహం|పండుగ(కు|కి)?|పండగ(కు|కి)?|దీపావళి(కి)?|సంక్రాంతి(కి)?|దసరా(కి)?|సలహా|కావాలి|చూపండి|చూపించండి|చీరలు|చీర|\b(for|a|the|show|me|wedding|bridal|festival|festive|diwali|sankranti|dasara|sarees?|saris?)\b/gi," ").trim();
+ terms=terms.replace(/ఏ\s*చీర\s*మంచిది[?!.]*/gu,' ').replace(/పెళ్లి(కి)?|పెళ్ళి(కి)?|వివాహానికి|వివాహం|పండుగ(కు|కి)?|పండగ(కు|కి)?|దీపావళి(కి)?|సంక్రాంతి(కి)?|దసరా(కి)?|సలహా|కావాలి|చూపండి|చూపించండి|చీరలు|చీర|\b(for|a|the|show|me|wedding|bridal|festival|festive|diwali|sankranti|dasara|sarees?|saris?)\b/gi," ").trim();
  const valid=(Array.isArray(products)?products:[]).filter(p=>
    p?.active===true && typeof p.id==="string" && p.id.trim() && !p.id.includes("/") &&
    p.id!=="." && p.id!==".." && typeof p.name==="string" && p.name.trim() &&

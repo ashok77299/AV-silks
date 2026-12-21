@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {answer} from "../src/services/shopChat.mjs";
+import {occasion} from "../src/services/occasion.mjs";
+import {wantsComparison,candidates,pairIds,compare} from "../src/services/compareSilks.mjs";
+const a={id:"a",name:"Dharmavaram Silk",stock:4,price:4500,active:true};
+const b={...a,id:"b",name:"Kanchipuram Silk",price:6000};
+const items=[b,a,{...a,id:"c",stock:0,price:3000},{...b,id:"d",active:false}];
+const q="కాంచీపురం ధర్మవరం మధ్య తేడా ఏమిటి?";
+const rows=candidates(items);
+test("return to tab does not reset loading",()=>{
+ const code=readFileSync(new URL("../src/context/ProductContext.jsx",import.meta.url),"utf8");
+ assert.doesNotMatch(code,/setLoading\(true\)/);
+ assert.match(code,/unsubscribe\(\)/);
+ assert.match(code,/onSnapshot\(/);
+});
+for(const l of ["te","en"])test("budget with sarees "+l,()=>assert.deepEqual(answer(items,"₹5000 లోపు పట్టు చీరలు చూపించండి",l).map(x=>x.id),["a"]));
+test("wedding question",()=>assert.deepEqual(occasion(items,"పెళ్లికి ఏ చీర మంచిది?","en","wedding").rows.map(x=>x.id),["a","b"]));
+test("named comparison",()=>assert.ok(wantsComparison(q)));
+test("named stock only",()=>assert.deepEqual(pairIds(rows,q),["b","a"]));
+test("price difference in paise",()=>assert.equal(compare(rows,...pairIds(rows,q)).difference,150000));
+test("ambiguous selection",()=>assert.deepEqual(pairIds(candidates([...items,{...a,id:"z"}]),q),["b",""]));
+test("ordinary comparison",()=>assert.deepEqual(pairIds(rows,"Compare"),["",""]));

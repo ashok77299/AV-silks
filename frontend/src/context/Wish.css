@@ -1,0 +1,12 @@
+.av-wishes{max-width:1120px;margin:auto;padding:24px 12px 90px;color:#512122;overflow-wrap:anywhere}
+.av-wishes h1{font-size:clamp(1.5rem,6vw,2.2rem);margin:0 0 22px}
+.av-wishes small{color:#89632a}
+.av-wish-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,154px),1fr));gap:12px}
+.av-share{position:fixed;inset:0;margin:auto;width:min(92vw,420px);max-height:85dvh;overflow:auto;padding:20px;box-sizing:border-box;border:1px solid #dfc9a2;border-radius:18px;background:#fffdf8;color:#512122;overflow-wrap:anywhere;line-height:1.5;z-index:1100}
+.av-share::backdrop{background:#23131499}
+.av-share input{width:100%;box-sizing:border-box;padding:12px;font-size:16px;margin-top:12px;border:1px solid #aa9684;border-radius:10px}
+.av-wish-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.av-wish-actions a,.av-wish-actions button,.av-wishes button:not(.premium-product-card button),.av-wish-error button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;padding:10px 15px;white-space:normal;overflow-wrap:anywhere;background:#752323;color:white;border-radius:12px;border:0;font-weight:700;text-decoration:none}
+.av-wish-error{padding:12px;text-align:center;color:#752323;background:#fff3e3}
+.premium-product-card__actions button[aria-pressed=true]{background:#752323;color:white}
+@media(min-width:720px){.av-wish-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px}}

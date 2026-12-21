@@ -5,8 +5,14 @@ import { useOrders } from "../context/OrderContext";
 import { useCart } from "../context/CartContext";
 import OrderCard from "../components/orders/OrderCard";
 
-function Profile() {
-  const { orders, cancelOrder } = useOrders();
+import { useLocale } from "../context/LocaleContext";
+import { personalOrders, orderLabels } from "../services/personalOrders.mjs";
+
+function MyOrders({ user }) {
+  const { orders: list, cancelOrder, ordersLoading, ordersError } = useOrders();
+  const { locale } = useLocale();
+  const [account, title, description, loadingText, errorText, emptyText, browse] = orderLabels(locale);
+  const { rows: orders, state } = personalOrders(list, user?.uid, ordersLoading, ordersError);
   const { addToCart } = useCart();
 
   const [cancelOrderId, setCancelOrderId] =
@@ -121,7 +127,7 @@ function Profile() {
           }}
         >
           <p className="section__eyebrow">
-            Your Account
+            {account}
           </p>
 
           <h1
@@ -129,7 +135,7 @@ function Profile() {
               marginBottom: "8px"
             }}
           >
-            My Orders
+            {title}
           </h1>
 
           <p
@@ -138,12 +144,13 @@ function Profile() {
               color: "var(--color-text-secondary)"
             }}
           >
-            మీ orders, payment మరియు delivery statusను
-            ఇక్కడ చూడవచ్చు.
+            {description}
           </p>
         </header>
 
-        {orders.length === 0 ? (
+        {state === "loading" ? <p role="status">{loadingText}</p>
+          : state === "error" ? <p role="alert">{errorText}</p>
+          : state === "empty" ? (
           <section
             className="card"
             style={{
@@ -171,24 +178,14 @@ function Profile() {
               <FaBoxOpen />
             </div>
 
-            <h2>No orders yet</h2>
-
-            <p
-              style={{
-                maxWidth: "420px",
-                color: "var(--color-text-secondary)"
-              }}
-            >
-              మీకు నచ్చిన చీరలను cartలో add చేసి మొదటి
-              order place చేయండి.
-            </p>
+            <h2>{emptyText}</h2>
 
             <a
               href="/#featured-products"
               className="btn btn--primary"
             >
               <FaShoppingBag />
-              Start Shopping
+              {browse}
             </a>
           </section>
         ) : (
@@ -338,4 +335,4 @@ function Profile() {
   );
 }
 
-export default Profile;
+export default MyOrders;

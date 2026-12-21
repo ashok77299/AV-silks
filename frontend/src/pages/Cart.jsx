@@ -11,26 +11,15 @@ import {
 } from "react-icons/fa";
 
 import { useCart } from "../context/CartContext";
-import { BRAND } from "../config/branding";
+import ProductPhoto from "../components/ProductPhoto.jsx";
+import {cartPhoto} from "../services/productPhotos.mjs";
 import "./Cart.css";
 
-const FALLBACK_IMAGE =
-  "data:image/svg+xml;charset=UTF-8," +
-  encodeURIComponent(`
-    <svg xmlns="http://www.w3.org/2000/svg" width="300" height="360">
-      <rect width="300" height="360" fill="#f7f1ec"/>
-      <text x="150" y="170" text-anchor="middle"
-        font-family="Arial" font-size="28" fill="#6b2d2d">
-        ${BRAND.name}
-      </text>
-      <text x="150" y="210" text-anchor="middle"
-        font-family="Arial" font-size="15" fill="#8b6f63">
-        Image unavailable
-      </text>
-    </svg>
-  `);
-
+import {useLocale} from "../context/LocaleContext";
+import {details} from "../services/productState.mjs";
 function Cart() {
+  const {locale}=useLocale();
+  const labels=details(locale);
   const navigate = useNavigate();
 
   const {
@@ -53,11 +42,6 @@ function Cart() {
     subtotal >= 999 || subtotal === 0 ? 0 : 79;
 
   const grandTotal = subtotal + shippingCharge;
-
-  function handleImageError(event) {
-    event.currentTarget.onerror = null;
-    event.currentTarget.src = FALLBACK_IMAGE;
-  }
 
   if (cart.length === 0) {
     return (
@@ -88,13 +72,13 @@ function Cart() {
   return (
     <main className="cart-page">
       <div className="container">
-        <div className="cart-page__header">
+        <div className="cart-page__header" style={{flexWrap:"wrap",gap:8}}>
           <div>
             <p className="section__eyebrow">
               Your Selection
             </p>
 
-            <h1>Shopping Cart</h1>
+            <h1 style={{fontSize:"clamp(1.4rem,6vw,2.2rem)",lineHeight:1.3}}>{labels.basket}</h1>
           </div>
 
           <button
@@ -102,7 +86,7 @@ function Cart() {
             className="cart-page__clear"
             onClick={clearCart}
           >
-            Clear cart
+            {labels.clear}
           </button>
         </div>
 
@@ -113,12 +97,9 @@ function Cart() {
                 key={item.id}
                 className="cart-item card"
               >
-                <img
-                  src={item.image || FALLBACK_IMAGE}
+                <ProductPhoto
+                  src={cartPhoto(products,item.id)}
                   alt={item.name}
-                  onError={handleImageError}
-                  loading="lazy"
-                  decoding="async"
                   className="cart-item__image"
                 />
 

@@ -1,6 +1,7 @@
 import {filterProductsByQuery} from "./searchMatching.js";
 export function answer(products,question,locale="te"){
  const query=question.trim().slice(0,120)
+   .replace(/పట్టు\s+చీరలు(?=\s|[?!.]|$)/gu,"పట్టు")
    .replace(/\s+(చూపించండి|చూపండి|కావాలి|ఉన్నాయా)[? ]*$/u,"").trim();
  if(!query || !/[\p{L}\p{N}]/u.test(query)) return [];
  const list=products.filter(p=>p?.active===true &&
