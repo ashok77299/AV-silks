@@ -7,19 +7,30 @@ import { accountText } from "../src/i18n/accountText.js";
 import { observeAccount } from "../src/services/accountState.js";
 
 const address = "test@example.invalid";
+const fullName = "పట్టు చీర";
+function registrationFixture() {
+  const { auth, user } = fixture();
+  user.emailVerified = false;
+  const calls = [];
+  const sdk = {
+    validatePassword: async () => ({ isValid: true }),
+    async createUserWithEmailAndPassword(...args) { calls.push(args); return { user }; },
+    async updateProfile(target, data) { calls.push([target, data]); }
+  };
+  return { auth, user, sdk, calls };
+}
 
 test("registration checks both length boundaries and the Firebase policy", async () => {
-  const sdk = { validatePassword: async () => ({ isValid: false }) };
-  for (const n of [14, 4097]) {
-    assert.equal(await submitAccount("register", address, "a".repeat(n), {}, {}), "policy");
+  for (const n of [7, 4097]) {
+    assert.equal(await submitAccount("register", address, "a".repeat(n), {}, {}, fullName), "policy");
   }
-  assert.equal(await submitAccount("register", address, "a".repeat(15), {}, sdk), "policy");
-  const calls = [];
-  sdk.validatePassword = async () => ({ isValid: true });
-  sdk.createUserWithEmailAndPassword = (...args) => calls.push(args);
-  const password = " " + "a".repeat(13) + " ";
-  await submitAccount("register", " " + address, password, {}, sdk);
-  assert.deepEqual(calls, [[{}, address, password]]);
+  const { auth, user, sdk, calls } = registrationFixture();
+  const password = " " + "a".repeat(6) + " ";
+  assert.equal(await submitAccount("register", " " + address, password, auth, sdk, " " + fullName + " "), "");
+  assert.deepEqual(calls, [[auth, address, password], [user, { displayName: fullName }]]);
+  sdk.validatePassword = async () => ({ isValid: false });
+  assert.equal(await submitAccount("register", address, "a".repeat(8), auth, sdk, fullName), "policy");
+  assert.equal(calls.length, 2);
 });
 
 test("existing users can attempt login independently of new password limits", async () => {
@@ -91,15 +102,15 @@ test("five locales provide account labels and fallback messages", () => {
 
 test("registration fails closed on missing inputs, invalid policy or SDK errors", async () => {
   const password = "x".repeat(15);
-  for (const value of [undefined, null, 123, "🙂".repeat(8)]) {
-    assert.equal(await submitAccount("register", address, value, {}, {}), "policy");
+  for (const value of [undefined, null, 123, "🙂".repeat(7)]) {
+    assert.equal(await submitAccount("register", address, value, {}, {}, fullName), "policy");
   }
-  const register = sdk => submitAccount("register", address, password, {}, sdk);
+  const register = sdk => submitAccount("register", address, password, {}, sdk, fullName);
   assert.equal(await register({}), "failed");
   assert.equal(await register({ validatePassword: () => ({ isValid: "false" }) }), "policy");
   await assert.rejects(register({ validatePassword() { throw Error("offline"); } }), /offline/);
-  const sdk = { validatePassword: () => ({ isValid: true }), createUserWithEmailAndPassword() {} };
-  assert.equal(await submitAccount("register", address, "a".repeat(4096), {}, sdk), "");
+  const { auth, sdk } = registrationFixture();
+  assert.equal(await submitAccount("register", address, "a".repeat(4096), auth, sdk, fullName), "");
 });
 
 test("verification email uses the active instance with matching UID and email", async () => {
@@ -244,4 +255,37 @@ test("a same-UID replacement during sync cannot acknowledge the old session", as
     auth.currentUser = { ...user };
     return true;
   }), "failed");
+});
+
+test("rejects missing, blank or overlong names before account creation", async () => {
+  const { auth, sdk, calls } = registrationFixture();
+  for (const value of [undefined, null, 1, "", "   ", "a\nb", "x".repeat(81)]) {
+    assert.equal(await submitAccount("register", address, "abcdefgh", auth, sdk, value), "invalidName");
+  }
+  assert.equal(calls.length, 0);
+  assert.equal(await submitAccount("register", address, "🙂".repeat(8), auth, sdk, "x".repeat(80)), "");
+});
+
+test("does not update a different session or retry creation after a name failure", async () => {
+  const { auth, sdk, calls, user } = registrationFixture();
+  const warnings = [];
+  const register = () => submitAccount("register", address, "abcdefgh", auth, sdk, fullName,
+    uid => warnings.push(uid));
+  sdk.updateProfile = async () => { throw Error("offline"); };
+  assert.equal(await register(), "nameNotSaved");
+  assert.deepEqual(warnings, [user.uid]);
+  assert.equal(calls.length, 1);
+  auth.currentUser = { ...user };
+  assert.equal(await register(), "failed");
+  assert.equal(warnings.length, 1);
+});
+
+test("new form controls and password limits are translated in all five locales", () => {
+  for (const locale of ["en", "te", "hi", "ta", "kn"]) {
+    const t = accountText(locale);
+    assert.match(t.policy, /8–4096/);
+    for (const key of ["signInTab", "registerTab", "showPassword", "hidePassword", "invalidName", "nameNotSaved"]) {
+      assert.ok(t[key]?.trim());
+    }
+  }
 });

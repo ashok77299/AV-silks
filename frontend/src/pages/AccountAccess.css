@@ -1,14 +1,14 @@
 .av-access, .av-access * { box-sizing: border-box; min-width: 0; }
 .av-access {
   background: #fcf9f2;
-  padding: clamp(16px, 5vw, 56px) 12px 80px;
+  padding: clamp(10px, 3vw, 36px) 12px 32px;
   min-height: calc(100dvh - 64px);
   color: #481c21;
 }
 .av-access section {
   margin: auto;
   width: min(100%, 430px);
-  padding: 24px clamp(16px, 5vw, 32px);
+  padding: 16px clamp(12px, 4vw, 28px);
   border: 1px solid #eadfcd;
   border-radius: 20px;
   background: white;
@@ -16,7 +16,7 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
-.av-access section, .av-access form { display: grid; gap: 12px; }
+.av-access section, .av-access form { display: grid; gap: 10px; }
 .av-access img { margin: auto; object-fit: contain; }
 .av-access h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.35; }
 .av-access label { text-align: start; font-weight: 600; }
@@ -35,3 +35,29 @@
 .av-access p, .av-access [role=status] { margin: 0; line-height: 1.55; }
 .av-access [role=status]:empty { display: none; }
 .av-access [role=status]:not(:empty) { background: #fcf4e5; padding: 12px; border-radius: 9px; }
+
+.av-access .access-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.av-access .access-modes button { padding-inline: 4px; }
+.av-access .access-modes [aria-pressed="true"] {
+  background: #631f30;
+  border-color: #631f30;
+  color: white;
+}
+.av-access .access-password { text-align: start; }
+.av-access .access-password-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  gap: 8px;
+  margin-top: 6px;
+}
+.av-access .access-password-row input { margin: 0; }
+.av-access .access-password-row button { display: grid; place-items: center; font-size: 19px; }
+@media (max-width: 480px) {
+  .av-access section, .av-access form { gap: 8px; }
+  .av-access h1 { margin: 0; font-size: 22px; }
+  .av-access img { width: 36px; height: 36px; }
+}

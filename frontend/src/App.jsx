@@ -93,6 +93,8 @@ function SessionRecovery(){
 function App() {
   const [{ user, trustedSession, pendingEmail, authLoading }, setAccount] =
     useState({ user: null, trustedSession: null, pendingEmail: null, authLoading: true });
+  // The login form remounts when the verification screen opens.
+  const [nameFailureUid, setNameFailureUid] = useState(null);
   const observer = useRef(null);
 
   useEffect(() => {
@@ -148,7 +150,10 @@ function App() {
               <Route path="/cart" element={<RequireAuth user={user}><Cart /></RequireAuth>} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/provenance/:publicId" element={<PublicProvenance />} />
-              <Route path="/login" element={user ? <Navigate to={dashboardDestination(user,trustedSession)} replace /> : <Login key={pendingEmail?.uid || "guest"} pendingUser={pendingEmail} onVerified={u => observer.current?.sync(u)} />} />
+              <Route path="/login" element={user ? <Navigate to={dashboardDestination(user,trustedSession)} replace /> : <Login key={pendingEmail?.uid || "guest"} pendingUser={pendingEmail}
+                onNameFailure={setNameFailureUid}
+                nameNotSaved={Boolean(pendingEmail && pendingEmail.uid === nameFailureUid)}
+                onVerified={u => observer.current?.sync(u)} />} />
               <Route path="/checkout" element={FEATURES.checkout ? (<RequireAuth user={user}><Checkout /></RequireAuth>) : <Navigate to="/cart" replace />} />
               <Route path="/orders" element={<RequireAuth user={user}><MyOrders user={user} /></RequireAuth>} />
               <Route path="/orders/:id" element={<RequireAuth user={user}><OrderDetails /></RequireAuth>} />

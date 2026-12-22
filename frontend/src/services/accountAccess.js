@@ -1,9 +1,11 @@
+import { invalid } from "./customerDetails.mjs";
+
 // Client navigation only. Firestore rules and the API must independently authorize requests.
 export function needsVerification(user) {
   return Boolean(user?.email && user.emailVerified !== true);
 }
 
-export async function submitAccount(mode, email, password = "", auth, sdk) {
+export async function submitAccount(mode, email, password = "", auth, sdk, fullName, onNameFailure) {
   const address = typeof email === "string" ? email.trim() : "";
   if (!address) return "invalid";
   if (mode === "reset") {
@@ -15,14 +17,25 @@ export async function submitAccount(mode, email, password = "", auth, sdk) {
     return "resetSent";
   }
   if (mode === "register") {
-    // Keep the app's 15-code-point minimum. The SDK and HTML maxLength
+    if (invalid({ name: fullName })) return "invalidName";
+    // Count the minimum in code points. The SDK and HTML maxLength
     // measure UTF-16 units, so enforce their upper bound before splitting.
     if (typeof password !== "string" || password.length > 4096 ||
-        Array.from(password).length < 15) return "policy";
+        Array.from(password).length < 8) return "policy";
     if (typeof sdk?.validatePassword !== "function") return "failed";
     const policy = await sdk.validatePassword(auth, password);
     if (policy?.isValid !== true) return "policy";
-    await sdk.createUserWithEmailAndPassword(auth, address, password);
+    if (typeof sdk.updateProfile !== "function") return "failed";
+    const { user } = await sdk.createUserWithEmailAndPassword(auth, address, password);
+    if (!user?.uid || auth.currentUser !== user) return "failed";
+    try {
+      await sdk.updateProfile(user, { displayName: fullName.trim() });
+    } catch {
+      // The account already exists. Do not submit registration a second time.
+      if (auth.currentUser !== user) return "failed";
+      onNameFailure?.(user.uid);
+      return "nameNotSaved";
+    }
   } else if (mode === "login") {
     if (typeof password !== "string" || !password) return "invalid";
     await sdk.signInWithEmailAndPassword(auth, address, password);
