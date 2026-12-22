@@ -159,6 +159,7 @@ function App() {
               <Route path="/wishlist" element={<RequireAuth user={user}><Wishlist /></RequireAuth>} />
               <Route path="/cart" element={<RequireAuth user={user}><Cart /></RequireAuth>} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
+              <Route path="/terms" element={<PrivacyPolicy terms />} />
               <Route path="/provenance/:publicId" element={<PublicProvenance />} />
               <Route path="/login" element={user ? <Navigate to={dashboardDestination(user,trustedSession)} replace /> : <Login key={pendingEmail?.uid || "guest"} pendingUser={pendingEmail}
                 onNameFailure={setNameFailureUid}

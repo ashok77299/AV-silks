@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { policyLabels } from "../i18n/policyLabels.mjs";
 import { lazy, useRef, useState } from "react";
 import {
   GoogleAuthProvider, signInWithPopup, signOut, sendEmailVerification,
@@ -142,6 +144,10 @@ export default function Login({ pendingUser, onVerified, onNameFailure, nameNotS
                 {mode === "reset" ? t.sendReset : title}
               </button>
             </form>
+            {mode==="register" && <div style={{display:"flex",flexWrap:"wrap",gap:"4px 16px",justifyContent:"center"}}>
+              {["privacy","terms"].map(key=><Link key={key} to={"/"+key} target="_blank" rel="noopener noreferrer"
+                style={{color:"#702333",padding:"12px 0",textDecoration:"underline"}}>{policyLabels(locale)[key]}</Link>)}
+            </div>}
             {mode === "login" && <button className="link" disabled={busy}
               onClick={() => change("reset")}>{t.forgot}</button>}
             {mode === "reset" && <button className="link" disabled={busy}

@@ -1,3 +1,4 @@
+import { policyLabels } from "../i18n/policyLabels.mjs";
 import {useWish} from "../context/WishContext";
 import {FaHeart as WishHeart} from "react-icons/fa";
 import { useEffect, useState } from "react";
@@ -13,6 +14,7 @@ import {
   FaUserShield,
   FaSignInAlt,
   FaSignOutAlt,
+  FaFileAlt,
   FaShieldAlt
 } from "react-icons/fa";
 import { signOut } from "firebase/auth";
@@ -131,7 +133,8 @@ const isAdmin = isAdministrativeRole(trustedSession?.role)
           >
             <Link to="/">{t("nav.home")}</Link>
             <a href="/#featured-products">{t("nav.collection")}</a>
-            <Link to="/privacy">{t("nav.privacy")}</Link>
+            <Link to="/privacy">{policyLabels(locale).privacy}</Link>
+            <Link to="/terms">{policyLabels(locale).terms}</Link>
           </nav>
 
           <div className="site-header__actions">
@@ -291,7 +294,11 @@ const isAdmin = isAdministrativeRole(trustedSession?.role)
 
           <Link to="/privacy" onClick={closeDrawer}>
             <FaShieldAlt />
-            <span>{t("nav.privacyPolicy")}</span>
+            <span>{policyLabels(locale).privacy}</span>
+          </Link>
+          <Link to="/terms" onClick={closeDrawer}>
+            <FaFileAlt />
+            <span>{policyLabels(locale).terms}</span>
           </Link>
 
           {isAdmin ? (

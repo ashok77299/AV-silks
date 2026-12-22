@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { policyLabels } from "../i18n/policyLabels.mjs";
 import { FaEnvelope, FaHeadset, FaIdCard, FaPhone, FaUser } from "react-icons/fa";
 import { BRAND } from "../config/branding";
 import { CONTACT } from "../config/contact";
@@ -118,6 +120,10 @@ function Account({ user, children }) {
           </>}
           {draft && <form onSubmit={save} style={{display:"grid",gap:14,minWidth:0}}>
             <p>{t[19]}</p>
+            <div style={{display:"flex",flexWrap:"wrap",gap:"4px 16px",justifyContent:"center"}}>
+              {["privacy","terms"].map(key=><Link key={key} to={"/"+key} target="_blank" rel="noopener noreferrer"
+                style={{color:"#702333",padding:"12px 0",textDecoration:"underline"}}>{policyLabels(locale)[key]}</Link>)}
+            </div>
             {order.map(i=>{
               const k=keys[i], label=t[i===8?20:i];
               return <div key={k}>

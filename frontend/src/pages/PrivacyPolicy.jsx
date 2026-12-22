@@ -1,37 +1,40 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { FaArrowLeft } from 'react-icons/fa';
-import { BRAND } from '../config/branding';
+import { useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
+import { BRAND } from "../config/branding";
+import { CONTACT } from "../config/contact";
+import { useLocale } from "../context/LocaleContext";
+import { policyLabels, policyLanguage } from "../i18n/policyLabels.mjs";
+import { profileText } from "../services/profileText.mjs";
+import { policyText, pendingContact } from "../i18n/policyText.mjs";
 
-function PrivacyPolicy() {
-  const navigate = useNavigate();
-
-  return (
-    <div style={{ background: "#fcf9f2", minHeight: "100vh" }}>
-      <div style={{ background: "white", padding: "15px 20px", display: "flex", alignItems: "center", gap: "15px", position: "sticky", top: 0, boxShadow: "0 2px 5px rgba(0,0,0,0.05)" }}>
-        <FaArrowLeft size={20} color="#4a1c1c" onClick={() => navigate(-1)} style={{ cursor: "pointer" }} />
-        <h3 style={{ margin: 0, color: "#4a1c1c", fontSize: "18px" }}>Privacy & Policy</h3>
-      </div>
-      
-      <div style={{ padding: "20px", color: "#444", lineHeight: "1.6", fontSize: "14px" }}>
-        <h4 style={{ color: "#333" }}>1. Introduction</h4>
-        <p>{BRAND.name} కు స్వాగతం. మీ వ్యక్తిగత గోప్యతను (Privacy) రక్షించడానికి మేము కట్టుబడి ఉన్నాము. యాప్ ద్వారా సేకరించిన మీ డేటా సురక్షితంగా ఉంటుంది.</p>
-        
-        <h4 style={{ color: "#333" }}>2. Data Collection & Usage</h4>
-        <p>ఆర్డర్ డెలివరీ కోసం మీ పేరు, ఫోన్ నంబర్, మరియు అడ్రస్ మాత్రమే సేకరించబడుతుంది. మీ డేటాను మేము ఏ థర్డ్-పార్టీ సంస్థలకు విక్రయించము.</p>
-
-        <h4 style={{ color: "#333" }}>3. Order Cancellation & Refunds</h4>
-        <ul>
-          <li>ఆర్డర్ 'Processing' లో ఉన్నప్పుడు మాత్రమే కస్టమర్ క్యాన్సిల్ చేసుకోగలరు.</li>
-          <li>చీర డ్యామేజ్ అయిన సందర్భంలో మాత్రమే రిటర్న్/రీఫండ్ అంగీకరించబడుతుంది.</li>
-        </ul>
-
-        <h4 style={{ color: "#333" }}>4. App Security</h4>
-        <p>మీ ఆర్డర్స్ మరియు ప్రొఫైల్ వివరాలు 4-డిజిట్ పిన్ (Security Lock) ద్వారా భద్రపరచబడ్డాయి.</p>
-        
-        <p style={{ marginTop: "30px", fontWeight: "bold", textAlign: "center", color: "#888" }}>{BRAND.copyright}</p>
-      </div>
-    </div>
-  );
+const link = {color:"#702333", textDecoration:"underline", padding:"12px 0", fontWeight:700};
+export default function PrivacyPolicy({terms = false}) {
+  const {locale} = useLocale();
+  const labels = policyLabels(locale);
+  const {address} = profileText(locale,BRAND.name,"",CONTACT);
+  const heading = useRef(null);
+  const rows = policyText(locale,terms);
+  useEffect(()=>{
+    heading.current?.focus({preventScroll:true});
+    window.scrollTo(0,0);
+  },[terms]);
+  return <main lang={policyLanguage(locale)} style={{background:"#fcf9f2",padding:"12px 14px 48px",minHeight:"85vh"}}>
+    <article style={{maxWidth:720,margin:"auto",overflowWrap:"anywhere",lineHeight:1.65,color:"#34231f"}}>
+      <nav style={{display:"flex",flexWrap:"wrap",justifyContent:"space-between",gap:8}}>
+        <Link to="/" style={link}>← {labels.home}</Link>
+        <Link to={terms?"/privacy":"/terms"} style={link}>{terms?labels.privacy:labels.terms}</Link>
+      </nav>
+      <p style={{color:"#815e21",fontWeight:700}}>{BRAND.name}</p>
+      <h1 ref={heading} tabIndex={-1} style={{fontSize:"1.65rem",lineHeight:1.45,margin:"4px 0 18px"}}>{terms?labels.terms:labels.privacy}</h1>
+      {!address && <p role="status" style={{padding:14,background:"#f7ecd5",borderRadius:14}}>{pendingContact(locale)}</p>}
+      {rows.map(([title,body])=><section key={title} style={{padding:"14px 0",borderTop:"1px solid #e6d8c5"}}>
+        <h2 style={{fontSize:"1.12rem",marginBottom:6,color:"#65212b"}}>{title}</h2>
+        <p>{body}</p>
+      </section>)}
+      {address && <footer style={{padding:16,background:"#f7ecd5",borderRadius:14}}>
+        <strong>{labels.contact}</strong><br/>
+        <a style={{...link,display:"inline-block"}} href={"mailto:"+address}>{address}</a>
+      </footer>}
+    </article>
+  </main>;
 }
-export default PrivacyPolicy;

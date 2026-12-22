@@ -1,3 +1,5 @@
+import { useLocale } from "../context/LocaleContext";
+import { policyLabels } from "../i18n/policyLabels.mjs";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -16,8 +18,7 @@ function Settings() {
   const [notifications, setNotifications] =
     useState(true);
 
-  const [language, setLanguage] =
-    useState("English");
+  const {locale,setLocale,supportedLocales} = useLocale();
 
   const [isChangingPin, setIsChangingPin] =
     useState(false);
@@ -189,18 +190,13 @@ function Settings() {
           <div style={rowStyle}>
             <div style={labelStyle}>
               <FaGlobe color="#7b2928" size={20} />
-              <span>App Language</span>
+              <span>{policyLabels(locale).language}</span>
             </div>
 
             <select
-              value={language}
-              onChange={(event) => {
-                setLanguage(event.target.value);
-
-                alert(
-                  `భాష ${event.target.value}కు మార్చబడింది.`
-                );
-              }}
+              aria-label={policyLabels(locale).language}
+              value={locale}
+              onChange={event=>setLocale(event.target.value)}
               style={{
                 padding: "8px 12px",
                 borderRadius: "10px",
@@ -210,13 +206,8 @@ function Settings() {
                 fontWeight: 700
               }}
             >
-              <option value="English">
-                English
-              </option>
-
-              <option value="తెలుగు">
-                తెలుగు
-              </option>
+              {supportedLocales.map(({code,nativeLabel})=>
+                <option key={code} value={code}>{nativeLabel}</option>)}
             </select>
           </div>
 
@@ -349,7 +340,40 @@ function Settings() {
                 size={20}
               />
 
-              <span>Privacy Policy</span>
+              <span>{policyLabels(locale).privacy}</span>
+            </div>
+
+            <span
+              style={{
+                color: "#aaa",
+                fontSize: "18px"
+              }}
+            >
+              ›
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/terms")}
+            style={{
+              ...rowStyle,
+              width: "100%",
+              borderTop: "none",
+              borderRight: "none",
+              borderBottom: "none",
+              borderLeft: "none",
+              background: "transparent",
+              cursor: "pointer",
+              textAlign: "left"
+            }}
+          >
+            <div style={labelStyle}>
+              <FaShieldAlt
+                color="#7b2928"
+                size={20}
+              />
+
+              <span>{policyLabels(locale).terms}</span>
             </div>
 
             <span

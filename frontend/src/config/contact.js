@@ -1,7 +1,8 @@
 export const CONTACT = {
   phone: "+91XXXXXXXXXX",
   whatsapp: "91XXXXXXXXXX",
-  email: "support@avsilks.in",
+  email: "avsilks-support@googlegroups.com",
+  emailVerified: true,
 
   supportHours: {
     weekdays: "09:00 AM - 07:00 PM",
