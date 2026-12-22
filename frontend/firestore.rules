@@ -50,18 +50,28 @@ service cloud.firestore {
       function validField(v,n) {
         return v is string && v.size() <= n && v == v.trim();
       }
+      function validLocation(d) {
+        return !("location" in d) || (d.location is map
+          && d.location.keys().hasOnly(["latitude","longitude"])
+          && d.location.latitude is number && d.location.longitude is number
+          && d.location.latitude >= -90 && d.location.latitude <= 90
+          && d.location.longitude >= -180 && d.location.longitude <= 180);
+      }
       function validProfile() {
         let d = request.resource.data;
         let fields = ["name","mobile","street","landmark","city","district","state","pin","updatedAt"];
-        return d.keys().hasOnly(fields) && d.keys().hasAll(fields)
+        return d.keys().hasAll(fields)
+          && d.keys().hasOnly(fields.concat(["mandal","location"]))
           && d.updatedAt == request.time
           && validField(d.name,80) && d.name.size() > 0
-          && (d.mobile == "" || (d.mobile is string && d.mobile.matches("^[6-9][0-9]{9}$")))
-          && validField(d.street,160) && validField(d.landmark,100)
-          && validField(d.city,80) && validField(d.district,80) && validField(d.state,80)
-          && ((d.street == "" && d.landmark == "" && d.city == "" && d.district == "" && d.state == "" && d.pin == "")
-            || (d.street != "" && d.city != "" && d.district != "" && d.state != ""
-              && d.pin is string && d.pin.matches("^[1-9][0-9]{5}$")));
+          && d.mobile is string && d.mobile.matches("^[6-9][0-9]{9}$")
+          && validField(d.street,160) && d.street != "" && validField(d.landmark,100)
+          && validField(d.city,80) && d.city != ""
+          && validField(d.district,80) && d.district != ""
+          && validField(d.state,80) && d.state != ""
+          && d.pin is string && d.pin.matches("^[1-9][0-9]{5}$")
+          && (!("mandal" in d) || validField(d.mandal,80))
+          && validLocation(d);
       }
       allow get: if mine();
       allow create, update: if mine() && validProfile();

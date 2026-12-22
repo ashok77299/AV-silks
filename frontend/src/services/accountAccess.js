@@ -1,4 +1,4 @@
-import { invalid } from "./customerDetails.mjs";
+import { invalidName } from "./customerDetails.mjs";
 
 // Client navigation only. Firestore rules and the API must independently authorize requests.
 export function needsVerification(user) {
@@ -17,7 +17,7 @@ export async function submitAccount(mode, email, password = "", auth, sdk, fullN
     return "resetSent";
   }
   if (mode === "register") {
-    if (invalid({ name: fullName })) return "invalidName";
+    if (invalidName(fullName)) return "invalidName";
     // Count the minimum in code points. The SDK and HTML maxLength
     // measure UTF-16 units, so enforce their upper bound before splitting.
     if (typeof password !== "string" || password.length > 4096 ||

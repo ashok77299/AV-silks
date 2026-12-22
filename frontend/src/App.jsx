@@ -5,7 +5,7 @@ import OwnerDashboard from "./pages/OwnerDashboard.jsx";
 import FloatingChat from "./components/FloatingChat.jsx";
 import { FEATURES } from "./config/features.js";
 import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { onIdTokenChanged } from "firebase/auth";
 import { observeAccount } from "./services/accountState";
 import { auth } from "./firebase";
@@ -36,6 +36,15 @@ function RequireAuth({ user, children }) {
   return children;
 }
 
+
+import { needsDetails } from "./services/customerDetails.mjs";
+
+function CustomerCheck({user, trustedSession, children}) {
+  const {pathname} = useLocation();
+  if (!user?.uid || isAdministrativeRole(trustedSession?.role) || !needsDetails(pathname)
+      || /^\/profile\/*$/i.test(pathname)) return children;
+  return <Profile user={user}>{children}</Profile>;
+}
 
 function dashboardDestination(user,trustedSession){
   const target=dashboardAccess(user,trustedSession);
@@ -142,6 +151,7 @@ function App() {
                 </div>
               }
             >
+              <CustomerCheck user={user} trustedSession={trustedSession}>
               <Routes>
                 <Route path="/" element={<Home />} />
               <Route path="/product/:id" element={<ProductDetails user={user} role={trustedSession?.role} />} />
@@ -193,6 +203,7 @@ trustedSession={trustedSession}/>
 
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
+              </CustomerCheck>
             </Suspense>
             </WishProvider>
           </Router>
